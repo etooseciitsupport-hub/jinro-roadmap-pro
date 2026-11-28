@@ -1,5 +1,5 @@
-import { chromium } from '/tmp/node_modules/playwright/index.mjs';
-const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { chromium, E2E } from './_env.mjs';
+const b = await chromium.launch({});
 const p = await b.newPage({ viewport:{width:1300,height:1200} });
 const errs=[]; p.on('pageerror',e=>errs.push(e.message));
 const dump = async (label) => {
@@ -11,7 +11,7 @@ const dump = async (label) => {
   console.log('   이과 과목:', sci.length ? sci.join(', ') : '없음');
   console.log('   ', rm);
 };
-await p.goto('http://localhost:8899/', { waitUntil:'networkidle' });
+await p.goto(E2E.BASE, { waitUntil:'networkidle' });
 await p.waitForTimeout(400);
 await p.click('#entrySeg button[data-entry="2"]'); await p.check('#nameConsent');
 await p.fill('#nameInput', '전환-점검');
@@ -38,6 +38,6 @@ await p.click('#genDesign'); await p.waitForTimeout(600);
 const cards = (await p.locator('#designOut .inq h4').allTextContents()).filter(t=>t.includes('🔬'));
 console.log('\n   탐구 카드', cards.length + '장');
 cards.forEach(c=>console.log('    ·', c.replace('🔬','').trim()));
-await p.screenshot({ path:'/tmp/shots/90-switch.png', fullPage:true });
+await p.screenshot({ path:E2E.SHOTS + '/90-switch.png', fullPage:true });
 console.log('\n콘솔 오류:', errs.length?errs:'없음');
 await b.close();

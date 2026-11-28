@@ -2,14 +2,14 @@
    리포트가 ensure()로 데이터만 먼저 불러오면 V.data가 채워지고, 그 뒤 STEP 7에 들어가도
    build()가 건너뛰어져 화면이 통째로 비던 문제가 있었다.
    실행: python3 -m http.server 8899 → node tools/e2e/snu-report.mjs [학교검색어] */
-import { chromium } from '/tmp/node_modules/playwright/index.mjs';
-const b = await chromium.launch({ executablePath:'/opt/pw-browsers/chromium' });
+import { chromium, E2E } from './_env.mjs';
+const b = await chromium.launch({});
 const p = await b.newPage({viewport:{width:1350,height:1100}});
 const errs=[]; p.on('pageerror',e=>errs.push('PAGEERROR '+e.message));
 p.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text().slice(0,140));});
 const clean=s=>(s||'').replace(/\s+/g,' ').trim();
 const L=(k,v)=>console.log(String(k).padEnd(30,'.'),v);
-await p.goto('http://localhost:8899/',{waitUntil:'networkidle'}); await p.waitForTimeout(400);
+await p.goto(E2E.BASE,{waitUntil:'networkidle'}); await p.waitForTimeout(400);
 await p.click('#entrySeg button[data-entry="2"]');
 await p.check('#nameConsent'); await p.fill('#nameInput','스누'); await p.click('#toSchool'); await p.waitForTimeout(400);
 await p.fill('#schoolSearch', process.argv[2] || '경기고'); await p.waitForTimeout(500); await p.click('#acList button'); await p.waitForTimeout(900);

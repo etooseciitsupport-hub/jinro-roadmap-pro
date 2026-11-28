@@ -1,0 +1,14 @@
+{
+  "initialSchoolFetches": [],
+  "afterSchoolFetches": [
+    "schools/seoul/gangnam/broken-test.json?v=6.0",
+    "schools/seoul/gangnam/seoul-gangnam-hwimun.json?v=6.0"
+  ],
+  "brokenBanner": "데이터를 불러오지 못했습니다: schools/seoul/gangnam/broken-test.json 사유: Unexpected token ',', ...\"racks\": [ ,, ]\" is not valid JSON. 파일 경로와 JSON 문법(쉼표·따",
+  "stillAlive": 7,
+  "schoolOK": "🏫 휘문고등학교(자율형사립) · 서울특별시 강남구",
+  "takenBoxVisibleOnGrade2": false,
+  "poolGroups": 2,
+  "stepsVisibleInPrintMedia": false,
+  "errors": []
+}

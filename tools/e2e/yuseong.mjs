@@ -5,10 +5,10 @@
    ③ 학생부에 적힌 과목으로 어느 교육과정인지 가려내는 '편제 대조'가 맞는지
       (2015 과목 학생부 → 2015로 바꾸기 버튼 / 2022 과목 학생부 → 전환 권유 없음)
    실행: (저장소 루트에서) python3 -m http.server 8899  →  node tools/e2e/yuseong.mjs */
-import { chromium } from '/tmp/node_modules/playwright/index.mjs';
+import { chromium, E2E } from './_env.mjs';
 
-const BASE = 'http://localhost:8899/';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const BASE = E2E.BASE;
+const browser = await chromium.launch({});
 const errs = [];
 const log = (k, v) => console.log(String(k).padEnd(40, '.'), v);
 const clean = s => (s || '').replace(/\s+/g, ' ').trim();
@@ -70,7 +70,7 @@ async function openSchool(page, tag) {
   await page.waitForTimeout(600);
   log('학점배당표 칩 (2015)', await page.locator('#creditPlan .subchip').count());
   log('배당표 출처 (2015)', clean(await page.locator('#creditPlan p.note').first().innerText()).slice(0, 56));
-  await page.screenshot({ path: '/tmp/shots/ys-01-school.png', fullPage: true });
+  await page.screenshot({ path: E2E.SHOTS + '/ys-01-school.png', fullPage: true });
   await page.close();
 }
 
@@ -99,7 +99,7 @@ async function matchTest({ text, tag, expectSwitch }) {
     log(`[${tag}] 전환 후 과정`, clean(await page.locator('#trackSeg button.on').innerText()));
     log(`[${tag}] 전환 후 배당표 칩`, await page.locator('#creditPlan .subchip').count());
   }
-  await page.screenshot({ path: `/tmp/shots/ys-${tag}.png`, fullPage: true });
+  await page.screenshot({ path: `${E2E.SHOTS}/ys-${tag}.png`, fullPage: true });
   await page.close();
 }
 

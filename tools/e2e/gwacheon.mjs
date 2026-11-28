@@ -2,12 +2,12 @@
    경기도 → 과천시 → 과천외고를 고른 뒤 두 과정 모두에서
    편제·학업성취·학점배당표·과목 설계·탐구 주제가 제대로 나오는지 확인한다.
    실행: (저장소 루트에서) python3 -m http.server 8899  →  node tools/e2e/gwacheon.mjs  */
-import { chromium } from '/tmp/node_modules/playwright/index.mjs';
+import { chromium, E2E } from './_env.mjs';
 
-const BASE = 'http://localhost:8899/';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const BASE = E2E.BASE;
+const browser = await chromium.launch({});
 const errs = [];
-const shotDir = '/tmp/shots';
+const shotDir = E2E.SHOTS;
 const log = (k, v) => console.log(String(k).padEnd(46, '.'), v);
 const clean = s => (s || '').replace(/\s+/g, ' ').trim();
 

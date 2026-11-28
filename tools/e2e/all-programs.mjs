@@ -1,10 +1,10 @@
-import { chromium } from '/tmp/node_modules/playwright/index.mjs';
+import { chromium, E2E } from './_env.mjs';
 import fs from 'node:fs';
-const idx = JSON.parse(fs.readFileSync('/home/claude/jinro-dash/data/programs/index.json','utf8'));
-const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const idx = JSON.parse(fs.readFileSync(E2E.ROOT + '/data/programs/index.json','utf8'));
+const b = await chromium.launch({});
 const p = await b.newPage({ viewport:{width:1300,height:1000} });
 const errs=[]; p.on('pageerror',e=>errs.push(e.message));
-await p.goto('http://localhost:8899/', { waitUntil:'networkidle' });
+await p.goto(E2E.BASE, { waitUntil:'networkidle' });
 await p.waitForTimeout(500);
 await p.click('#entrySeg button[data-entry="2"]');
 await p.check('#nameConsent');
@@ -23,7 +23,7 @@ const rows = [];
 for (const prog of idx.programs) {
   /* index.json에는 과목 목록이 없으므로 학과 파일에서 읽어 온다 */
   Object.assign(prog, JSON.parse(fs.readFileSync(
-    `/home/claude/jinro-dash/data/programs/${prog.programId}.json`,'utf8')));
+    `${E2E.ROOT}/data/programs/${prog.programId}.json`,'utf8')));
   await p.click('#steps button[data-step="major"]'); await p.waitForTimeout(200);
   await p.click(`#fields .field[data-id="${prog.majorId}"]`); await p.waitForTimeout(350);
   const names = await p.locator('#progGrid .progcard:not(.soon) .m').allTextContents();

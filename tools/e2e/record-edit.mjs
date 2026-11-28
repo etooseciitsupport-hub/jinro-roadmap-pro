@@ -8,9 +8,9 @@
      ⑤ 다시 진단해도 고친 내용이 살아 있는지
    를 확인한다.
    실행: (저장소 루트에서) python3 -m http.server 8899  →  node tools/e2e/record-edit.mjs */
-import { chromium } from '/tmp/node_modules/playwright/index.mjs';
+import { chromium, E2E } from './_env.mjs';
 
-const BASE = 'http://localhost:8899/';
+const BASE = E2E.BASE;
 const clean = s => (s || '').replace(/\s+/g, ' ').trim();
 const L = (k, v) => console.log(String(k).padEnd(34, '.'), v);
 
@@ -42,7 +42,7 @@ const SAMPLE = `6. 창의적 체험활동상황
 1 성실하며 모둠에서 역할을 조율하고 느린 친구를 끝까지 기다려 함께 결과를 냄.
 2 자기 주도적으로 탐구 주제를 정하고 끝까지 밀고 나가는 집중력이 돋보임.`;
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch({});
 const page = await browser.newPage({ viewport: { width: 1350, height: 1200 } });
 const errs = [];
 page.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
@@ -100,5 +100,5 @@ await page.waitForTimeout(1400);
 L('재진단 후에도 유지', await groups.nth(1).locator('.recrow input').first().inputValue());
 
 L('콘솔 오류', errs.length ? [...new Set(errs)].slice(0, 3).join(' | ') : '0건');
-await page.screenshot({ path: '/tmp/shots/record-edit.png', fullPage: true });
+await page.screenshot({ path: E2E.SHOTS + '/record-edit.png', fullPage: true });
 await browser.close();

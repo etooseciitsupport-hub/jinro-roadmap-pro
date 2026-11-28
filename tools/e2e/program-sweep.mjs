@@ -5,8 +5,8 @@
    예:  node tools/e2e/program-sweep.mjs 경기고 2 0
         node tools/e2e/program-sweep.mjs 유성여 3 1   ← 2015 개정 과정
    한 학교에 6~8분 걸린다. */
-import { chromium } from '/tmp/node_modules/playwright/index.mjs';
-const b = await chromium.launch({ executablePath:'/opt/pw-browsers/chromium' });
+import { chromium, E2E } from './_env.mjs';
+const b = await chromium.launch({});
 const clean=s=>(s||'').replace(/\s+/g,' ').trim();
 const SCHOOL = process.argv[2] || '경기고';
 const ENTRY  = process.argv[3] || '2';
@@ -14,7 +14,7 @@ const TRACK  = Number(process.argv[4] || 0);
 const p = await b.newPage({viewport:{width:1350,height:1100}});
 const errs=[]; p.on('pageerror',e=>errs.push('PAGEERROR '+e.message));
 p.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+clean(m.text()).slice(0,90));});
-await p.goto('http://localhost:8899/',{waitUntil:'networkidle'}); await p.waitForTimeout(260);
+await p.goto(E2E.BASE,{waitUntil:'networkidle'}); await p.waitForTimeout(260);
 await p.click(`#entrySeg button[data-entry="${ENTRY}"]`);
 await p.check('#nameConsent'); await p.fill('#nameInput','점검');
 await p.click('#toSchool'); await p.waitForTimeout(260);

@@ -1,8 +1,8 @@
-import { chromium } from '/tmp/node_modules/playwright/index.mjs';
-const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { chromium, E2E } from './_env.mjs';
+const b = await chromium.launch({});
 const p = await b.newPage({ viewport:{width:1300,height:1200} });
 const errs=[]; p.on('pageerror',e=>errs.push(e.message));
-await p.goto('http://localhost:8899/', { waitUntil:'networkidle' });
+await p.goto(E2E.BASE, { waitUntil:'networkidle' });
 await p.waitForTimeout(400);
 await p.click('#entrySeg button[data-entry="2"]');
 await p.check('#nameConsent');
