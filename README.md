@@ -1,3 +1,26 @@
+# 247 진로 학습 로드맵 PRO
+
+진로설계 보드(jinro-dash v6.0)를 떼어 내 **UI·UX와 DB를 고도화하는 단독 앱**입니다. 247 입시의신과는 별개입니다.
+배포: `https://etooseciitsupport-hub.github.io/jinro-roadmap-pro/` · 계획 `docs/PLAN.md` · 체크리스트 `docs/checklist.md` · 결정 기록 `docs/context-notes.md`
+
+**PRO에서 달라진 점 (pro-1.0.0)**
+- 저장 키를 `jrp.*` 로 분리했습니다. 같은 계정(같은 출처)의 진로설계 보드(`jinro.profiles.v4`)와 기록이 섞이지 않습니다.
+  시작 화면의 **「PRO로 가져오기」**는 기존 진로설계 기록을 **복사만** 하고, 원래 기록은 읽기만 합니다.
+- 상담 진단실(Expert-Course) 넘기기·가져오기는 PRO에서 쓰지 않습니다(단독 앱). `assets/js/bridge.js` 는 남겨 두었습니다.
+- 고친 뒤에는 `assets/js/core.js` 의 `VERSION` 과 `index.html` 의 `?v=` 를 같은 값으로 올립니다(`tools/e2e/pro-p0.mjs` 가 검사).
+
+**점검**
+```bash
+node tools/validate.mjs
+PW=/경로/node_modules/playwright/index.mjs node tools/e2e/pro-p0.mjs     # 서버 필요 없음
+PW=/경로/node_modules/playwright/index.mjs node tools/e2e/full-flow.mjs  # 나머지 E2E 도 같은 방식
+```
+`tools/e2e/baseline/` 은 원본 v6.0의 E2E 출력입니다. 고친 뒤 결과를 이것과 대조합니다.
+
+아래는 원본 진로설계 보드 설명입니다(데이터 규칙·학교 추가 방법 등은 그대로 유효).
+
+---
+
 # 고교 진로·선택과목 설계 대시보드 (jinro-dash)
 
 2022 개정 교육과정·고교학점제 기준으로 **내 학교·참조군 비교 → 생기부 진단 → 희망 계열·학과 → 과목·탐구 설계 → 상담 리포트**까지

@@ -5,9 +5,10 @@
    =========================================================== */
 (function (global) {
   'use strict';
-  const KEY = 'jinro.profiles.v4';
-  const THEME_KEY = 'jinro.theme';
-  const LAST_KEY = 'jinro.lastProfile';
+  const KEY = 'jrp.profiles.v1';          // PRO 전용 — 기존 진로설계(jinro.profiles.v4)와 같은 출처라 키를 나눈다
+  const LEGACY_KEY = 'jinro.profiles.v4';  // 읽기만 한다(가져오기). 절대 쓰지 않는다
+  const THEME_KEY = 'jrp.theme';
+  const LAST_KEY = 'jrp.lastProfile';
 
   const SYL = ['별빛', '푸른', '하늘', '단단', '고요', '맑은', '너른', '깊은', '새벽', '한결', '바람', '무늬'];
 
@@ -84,6 +85,26 @@
       if (last && last.step === step && last.detail === detail) return;   // 중복 억제
       profile.history.push({ step, detail: detail || '', at: Core.nowKST() });
       if (profile.history.length > 200) profile.history = profile.history.slice(-200);
+    },
+
+    /* 기존 진로설계 보드의 학생 중 PRO에 아직 없는 학생 (같은 브라우저) */
+    legacyPending() {
+      let legacy = {};
+      try { legacy = JSON.parse(localStorage.getItem(LEGACY_KEY) || '{}') || {}; } catch (e) { legacy = {}; }
+      const mine = readAll();
+      return Object.values(legacy).filter(p => p && p.studentKey && !mine[p.studentKey]);
+    },
+    /* 복사만 한다 — 원래 키는 읽기만 하고 그대로 둔다 */
+    importLegacy() {
+      const list = Store.legacyPending();
+      if (!list.length) return 0;
+      const all = readAll();
+      list.forEach(p => {
+        const c = JSON.parse(JSON.stringify(p));
+        c.history = (c.history || []).concat([{ step: '가져오기', detail: '진로설계 보드에서 복사', at: Core.nowKST() }]);
+        all[c.studentKey] = c;
+      });
+      return writeAll(all) ? list.length : 0;
     },
 
     lastUsed() { try { return localStorage.getItem(LAST_KEY); } catch (e) { return null; } },
