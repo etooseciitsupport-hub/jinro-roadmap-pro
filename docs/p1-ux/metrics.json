@@ -1,0 +1,173 @@
+{
+ "d-1-start": {
+  "pageHeight": 900,
+  "screens": 1,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 19,
+  "smallTargets": 11,
+  "textChars": 404,
+  "banners": 0,
+  "bannerHeight": 0
+ },
+ "d-2-school": {
+  "pageHeight": 3356,
+  "screens": 3.7,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 22,
+  "smallTargets": 10,
+  "textChars": 4355,
+  "banners": 0,
+  "bannerHeight": 0
+ },
+ "d-3-record": {
+  "pageHeight": 4161,
+  "screens": 4.6,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 54,
+  "smallTargets": 26,
+  "textChars": 2846,
+  "banners": 4,
+  "bannerHeight": 281
+ },
+ "d-4-major": {
+  "pageHeight": 1606,
+  "screens": 1.8,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 31,
+  "smallTargets": 16,
+  "textChars": 1127,
+  "banners": 6,
+  "bannerHeight": 426
+ },
+ "d-5-design": {
+  "pageHeight": 6188,
+  "screens": 6.9,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 100,
+  "smallTargets": 17,
+  "textChars": 5269,
+  "banners": 7,
+  "bannerHeight": 498
+ },
+ "d-6-report": {
+  "pageHeight": 8179,
+  "screens": 9.1,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 21,
+  "smallTargets": 17,
+  "textChars": 8939,
+  "banners": 7,
+  "bannerHeight": 498
+ },
+ "d-7-snu": {
+  "pageHeight": 7941,
+  "screens": 8.8,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 46,
+  "smallTargets": 23,
+  "textChars": 11557,
+  "banners": 4,
+  "bannerHeight": 281
+ },
+ "d-errors": [],
+ "m-1-start": {
+  "pageHeight": 1153,
+  "screens": 1.4,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 19,
+  "smallTargets": 11,
+  "textChars": 404,
+  "banners": 0,
+  "bannerHeight": 0
+ },
+ "m-2-school": {
+  "pageHeight": 8353,
+  "screens": 10.3,
+  "hOverflow": false,
+  "wideElements": [
+   "table.ach-table",
+   "table.ach-table"
+  ],
+  "controls": 22,
+  "smallTargets": 10,
+  "textChars": 4355,
+  "banners": 0,
+  "bannerHeight": 0
+ },
+ "m-3-record": {
+  "pageHeight": 6054,
+  "screens": 7.5,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 54,
+  "smallTargets": 26,
+  "textChars": 2846,
+  "banners": 4,
+  "bannerHeight": 342
+ },
+ "m-4-major": {
+  "pageHeight": 3379,
+  "screens": 4.2,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 31,
+  "smallTargets": 16,
+  "textChars": 1127,
+  "banners": 6,
+  "bannerHeight": 567
+ },
+ "m-5-design": {
+  "pageHeight": 10740,
+  "screens": 13.2,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 100,
+  "smallTargets": 17,
+  "textChars": 5269,
+  "banners": 7,
+  "bannerHeight": 679
+ },
+ "m-6-report": {
+  "pageHeight": 13096,
+  "screens": 16.1,
+  "hOverflow": true,
+  "wideElements": [
+   "table.cmp",
+   "table.cmp",
+   "table.cmp"
+  ],
+  "controls": 21,
+  "smallTargets": 17,
+  "textChars": 8939,
+  "banners": 7,
+  "bannerHeight": 679
+ },
+ "m-7-snu": {
+  "pageHeight": 14161,
+  "screens": 17.4,
+  "hOverflow": false,
+  "wideElements": [
+   "table.cmp",
+   "table.cmp",
+   "table.cmp",
+   "table.cmp",
+   "table.cmp",
+   "table.cmp"
+  ],
+  "controls": 46,
+  "smallTargets": 33,
+  "textChars": 11557,
+  "banners": 4,
+  "bannerHeight": 422
+ },
+ "m-errors": [],
+ "themeFollowsOS": false
+}
