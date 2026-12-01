@@ -109,7 +109,7 @@
 
     lastUsed() { try { return localStorage.getItem(LAST_KEY); } catch (e) { return null; } },
     theme: {
-      get() { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { return 'dark'; } },
+      get() { try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) { return 'auto'; } },
       set(t) { try { localStorage.setItem(THEME_KEY, t); } catch (e) {} },
     },
   };

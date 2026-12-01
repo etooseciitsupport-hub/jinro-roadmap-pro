@@ -8,7 +8,7 @@
   /* 배포 버전 — 올릴 때마다 이 값을 바꾸면 브라우저가 들고 있던 옛 파일을 버린다.
      (index.html의 ?v= 값과 같게 유지할 것. 예전에 새 학과를 올렸는데
       캐시 때문에 화면에 안 나타난 적이 있다.) */
-  const VERSION = 'pro-1.0.0';
+  const VERSION = 'pro-1.1.0';
 
   /* ---------- DOM 헬퍼 ---------- */
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -44,12 +44,24 @@
     if (!o.repeat && !o.replaceKey && seenBanners.has(key)) return;
     if (!o.replaceKey) seenBanners.add(key);
     if (!host) { console[kind === 'err' ? 'error' : 'warn'](title, detail || ''); return; }
+    /* PRO: 안내가 쌓여 화면을 덮지 않게 — 오류(err)만 남기고, 나머지는 최신 1개만 보이다가 몇 초 뒤 알림 기록(🔔)으로 옮긴다 */
+    logNotice(kind, title, detail);
+    $$('.banner:not(.err)', host).forEach(n => n.remove());
     const b = el('div', { class: 'banner ' + kind, dataset: o.replaceKey ? { bkey: o.replaceKey } : {} });
     b.appendChild(el('div', { html: '<b>' + esc(title) + '</b>' + (detail ? '<br>' + esc(detail) : '') }));
     b.appendChild(el('button', { class: 'x', type: 'button', 'aria-label': '닫기', text: '✕', onclick: () => b.remove() }));
     host.appendChild(b);
-    if (kind === 'info') setTimeout(() => b.remove(), 6000);
+    if (kind !== 'err') setTimeout(() => b.remove(), kind === 'info' ? 6000 : 9000);
     return b;
+  }
+
+  /* 알림 기록 — 이번 화면에서 나온 안내를 모두 다시 볼 수 있다 (저장하지 않음) */
+  const notices = [];
+  function logNotice(kind, title, detail) {
+    notices.unshift({ kind, title, detail, at: new Date().toTimeString().slice(0, 5) });
+    const cnt = $('#bellCount'); if (cnt) { cnt.textContent = String(notices.length); cnt.hidden = false; }
+    const list = $('#bellList'); if (!list) return;
+    list.innerHTML = notices.map(n => `<li class="${n.kind}"><span>${n.at}</span><b>${esc(n.title)}</b>${n.detail ? '<br>' + esc(n.detail) : ''}</li>`).join('');
   }
 
   /* ---------- 아주 작은 스키마 검증기 ----------

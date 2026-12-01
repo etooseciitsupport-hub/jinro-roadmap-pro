@@ -9,32 +9,49 @@
      새 학교를 넣으려면 data/schools/... 에 JSON을 추가하고 data/regions.json에 한 줄 등록하세요.
      이 파일은 건드리지 않아도 됩니다. -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=pro-1.0.0">
+<link rel="stylesheet" href="assets/css/app.css?v=pro-1.1.0">
 </head>
 <body>
 <div class="wrap">
 
   <header>
     <h1>🎓 247 진로 학습 로드맵 PRO</h1>
-    <p class="lead">2022 개정 교육과정 · 고교학점제 기준 · 학교 편제 → 계열 → 과목·탐구 설계 → 생기부 진단 → 리포트</p>
+    <p class="lead">2022 개정 교육과정 · 고교학점제 기준 · 내 학교 편제로 2·3학년 과목과 탐구를 한 장에 설계합니다</p>
     <div class="cur-school" id="hSchool">학교를 선택해 주세요</div>
     <div class="theme-seg noprint" id="themeSeg">
       <span>화면</span>
-      <button data-t="dark">다크</button><button data-t="gray">그레이</button><button data-t="light">라이트</button>
+      <button data-t="auto">자동</button><button data-t="dark">다크</button><button data-t="gray">그레이</button><button data-t="light">라이트</button>
+    </div>
+    <div class="bell noprint">
+      <button type="button" id="bellBtn" aria-expanded="false" aria-controls="bellPanel">🔔 알림 <span id="bellCount" hidden>0</span></button>
+      <div id="bellPanel" hidden><div class="bell-h"><b>이번 화면의 알림</b><span class="note">새로 고치면 지워집니다</span></div><ul id="bellList"><li class="none">아직 알림이 없습니다.</li></ul></div>
     </div>
   </header>
 
   <div id="banners" class="noprint"></div>
 
   <nav class="steps noprint" id="steps" aria-label="진행 단계">
-    <button data-step="start">① 시작</button>
-    <button data-step="school">② 내 학교·비교</button>
-    <button data-step="record">③ 생기부 진단</button>
-    <button data-step="major">④ 희망 계열·학과</button>
-    <button data-step="design">⑤ 과목·탐구 설계</button>
-    <button data-step="report">⑥ 리포트</button>
-    <button data-step="snu">⑦ 서울대 배출 분석</button>
+    <button data-step="home">🏠 내 로드맵</button>
+    <button data-step="start">학생</button>
+    <button data-step="school">학교·비교</button>
+    <button data-step="record">생기부 진단</button>
+    <button data-step="major">계열·학과</button>
+    <button data-step="design">과목·탐구</button>
+    <button data-step="report">리포트</button>
+    <button data-step="snu">서울대 분석</button>
   </nav>
+
+  <!-- 홈 : 내 로드맵 (학년 타임라인) — 학교를 고르면 열린다 -->
+  <section class="panel card" id="p-home" hidden>
+    <div class="home-head">
+      <div><div class="sec-title" style="margin:0">내 로드맵</div><h2 id="homeTitle">-</h2><p class="note" id="homeSub"></p></div>
+      <div class="home-next" id="homeNext"></div>
+    </div>
+    <ol class="home-prog" id="homeProg" aria-label="진행 상황"></ol>
+    <div class="home-tabs" id="homeTabs" role="tablist" aria-label="학년"></div>
+    <div class="home-grid" id="homeGrid"></div>
+    <p class="note" id="homeNote"></p>
+  </section>
 
   <!-- ① 시작 : 학생 명단 · 진입 학년 -->
   <section class="panel card" id="p-start">
@@ -161,8 +178,13 @@
       </div>
     </div>
 
+    <div class="subtabs" id="designTabs" role="tablist" aria-label="설계 화면">
+      <button type="button" role="tab" data-pane="pick" class="on" aria-selected="true">① 과목 고르기</button>
+      <button type="button" role="tab" data-pane="inq" aria-selected="false">② 탐구 설계</button>
+    </div>
     <div class="grid2" id="designBody">
       <div>
+       <div id="panePick">
         <div class="builder" id="builder"></div>
         <div class="row" style="margin-top:12px;align-items:flex-end">
           <div class="fld" style="flex:1;min-width:240px">
@@ -173,9 +195,13 @@
         </div>
         <p class="note" style="margin-top:6px">학교 편제에 없어도 공동교육과정·온라인학교로 이수했거나 이수 예정이면 여기에 넣으세요. 설계와 리포트에 함께 반영됩니다.</p>
 
-        <div class="sec-title" style="margin-top:24px">선택 과목별 탐구 설계</div>
-        <div class="btnrow" style="margin-top:0"><button class="btn sm" id="genDesign" type="button">선택 과목으로 탐구 설계 생성</button></div>
+        <div class="btnrow"><button class="btn" id="genDesign" type="button">고른 과목으로 탐구 설계 만들기 →</button></div>
+       </div>
+       <div id="paneInq" hidden>
+        <div class="sec-title">선택 과목별 탐구 설계</div>
         <div id="designOut"></div>
+        <div class="btnrow"><button class="btn ghost sm" id="backToPick" type="button">← 과목 고르기로</button></div>
+       </div>
       </div>
       <div>
         <div class="card summary" style="margin-top:0">
@@ -276,12 +302,12 @@
   </div>
 </div>
 
-<script src="assets/js/core.js?v=pro-1.0.0"></script>
-<script src="assets/js/store.js?v=pro-1.0.0"></script>
-<script src="assets/js/record.js?v=pro-1.0.0"></script>
+<script src="assets/js/core.js?v=pro-1.1.0"></script>
+<script src="assets/js/store.js?v=pro-1.1.0"></script>
+<script src="assets/js/record.js?v=pro-1.1.0"></script>
 <!-- 상담 진단실(Expert-Course) 연결은 PRO에서 쓰지 않는다(2026-11-28 결정 — 단독 앱). 되살리려면 bridge.js 를 다시 넣는다 -->
-<script src="assets/js/snu.js?v=pro-1.0.0"></script>
-<script src="assets/js/app.js?v=pro-1.0.0"></script>
-<script src="assets/js/import-jinro.js?v=pro-1.0.0"></script>
+<script src="assets/js/snu.js?v=pro-1.1.0"></script>
+<script src="assets/js/app.js?v=pro-1.1.0"></script>
+<script src="assets/js/import-jinro.js?v=pro-1.1.0"></script>
 </body>
 </html>

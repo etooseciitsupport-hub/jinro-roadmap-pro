@@ -30,11 +30,14 @@
   };
 
   // 진단(record)을 계열보다 앞에 둔다 — 보완점이 이후 설계에 반영되도록
-  const STEP_ORDER = ['start', 'school', 'record', 'major', 'design', 'report', 'snu'];
+  const STEP_ORDER = ['home', 'start', 'school', 'record', 'major', 'design', 'report', 'snu'];
 
   /* ---------------- 테마 ---------------- */
+  /* 'auto' = 기기 설정(라이트/다크)을 따른다. PRO 기본값 */
+  const darkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function setTheme(t) {
-    document.body.className = t === 'dark' ? '' : t;
+    const eff = t === 'auto' ? (darkMQ && darkMQ.matches ? 'dark' : 'light') : t;
+    document.body.className = eff === 'dark' ? '' : eff;
     $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     Store.theme.set(t);
   }
@@ -43,6 +46,7 @@
   function reachable(step) {
     const p = S.profile;
     switch (step) {
+      case 'home': return !!S.school;
       case 'start': return true;
       case 'school': return !!(p && p.entryGrade);
       case 'record': return !!S.school;
@@ -69,7 +73,9 @@
     refreshSteps();
     /* 진단을 건너뛰고 설계로 바로 와도, 저장된 학생부의 이수 과목은 반영되어야 한다 */
     if (step === 'design' && S.sections && !S.sections.applied) applyRecordSubjects();
+    if (step === 'design') showDesignPane('pick');   // 들어올 때는 항상 과목 고르기부터
     if (step === 'report') renderReport();
+    if (step === 'home') renderHome();
     if (step === 'snu' && window.SnuAnalysis) window.SnuAnalysis.render(S);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -189,7 +195,7 @@
       if (p.record && p.record.consent) { $('#consentBox').hidden = true; $('#uploadBox').hidden = false; }
       if (S.diagnosis) renderDiagnosis();
       renderHistory();
-      go(p.schoolId ? (p.majorId ? 'design' : 'school') : 'start');
+      go(p.schoolId ? 'home' : 'start');
     };
 
     $('#delBtn').onclick = () => {
@@ -1369,7 +1375,7 @@
       return box;
     }
     const t = tf.topic;
-    const box = el('div', { class: 'inq' });
+    const box = el('div', { class: 'inq', dataset: { sub: subject } });
     const head = el('div', { class: 'htitle' });
     head.appendChild(el('h4', { text: `🔬 ${subject} — ${t.title}` }));
     const re = el('button', { class: 'btn ghost sm regen', type: 'button', text: `🔄 다른 주제 (${tf.idx + 1}/${tf.len})` });
@@ -1407,6 +1413,84 @@
     box.appendChild(el('div', { class: 'fld2', html: `<b>세특 연결</b> ${esc(t.setuk)}` }));
     box.appendChild(el('div', { class: 'fld2', html: `<b>심화·확장</b> ${esc(t.extend)}` }));
     return box;
+  }
+
+  /* ===========================================================
+     PRO 홈 · 내 로드맵 — 편제 구간(학년)별로 고른 과목과 탐구 주제를 한 장에 보인다.
+     ★ 학기로 나누지 않는다: 편제 데이터(tracks[].phases)가 학년 단위라 학기 칸은 지어낸 정보가 된다.
+     =========================================================== */
+  function showDesignPane(pane) {
+    $('#panePick').hidden = pane !== 'pick';
+    $('#paneInq').hidden = pane !== 'inq';
+    $$('#designTabs button').forEach(b => { const on = b.dataset.pane === pane; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  }
+  let homeCol = 0;
+  function renderHome() {
+    const p = S.profile || {}, grid = $('#homeGrid'), tabs = $('#homeTabs');
+    grid.innerHTML = ''; tabs.innerHTML = '';
+    $('#homeTitle').textContent = S.program ? S.program.name : (S.major ? S.major.name + ' (세부 학과 미정)' : '희망 학과를 아직 정하지 않았습니다');
+    $('#homeSub').textContent = [p.studentName || p.studentKey, S.school && S.school.name, S.track && S.track.label, p.entryGrade && p.entryGrade + '학년 진입'].filter(Boolean).join(' · ');
+
+    /* 탐구 주제는 [탐구 설계]에서 만든 카드에서 읽는다 — 주제 배정 규칙을 두 군데 두지 않기 위함 */
+    const topics = {};
+    $$('#designOut .inq[data-sub]').forEach(b => { const h = $('h4', b); if (h) topics[b.dataset.sub] = h.textContent.split(' — ').slice(1).join(' — '); });
+
+    const { design, taken } = phasesInScope();
+    const need = design.reduce((n, ph) => n + (ph.requiredPickCount || 0), 0);
+    const picked = design.reduce((n, ph) => n + (ph.options || []).filter(o => S.selected.has(o.subject)).length, 0);
+    const nTopic = Object.keys(topics).length;
+    const openStep = st => { go(st.key); if (st.key === 'design') showDesignPane(st.pane || 'pick'); };
+    const steps = [
+      { key: 'school', label: '학교', done: !!S.school, next: '학교 고르기' },
+      { key: 'major', label: '계열·학과', done: !!S.program, part: !!S.major && !S.program, next: '희망 학과 정하기' },
+      { key: 'design', label: need ? `과목 ${picked}/${need}` : `과목 ${picked}`, done: need ? picked >= need : picked > 0, part: picked > 0,
+        next: need ? `과목 ${need - picked}개 더 고르기` : '과목 고르기' },
+      { key: 'design', pane: 'inq', label: `탐구 ${nTopic}`, done: nTopic > 0, next: '탐구 설계 만들기' },
+      { key: 'record', label: '생기부 진단', done: !!S.diagnosis, optional: true },
+    ];
+    const prog = $('#homeProg'); prog.innerHTML = '';
+    steps.forEach(st => {
+      const li = el('li', { class: st.done ? 'done' : st.part ? 'part' : '' });
+      li.appendChild(el('button', { type: 'button', text: (st.done ? '✓ ' : '') + st.label + (st.optional && !st.done ? ' (선택)' : ''), onclick: () => openStep(st) }));
+      prog.appendChild(li);
+    });
+    const nx = steps.find(st => !st.done && !st.optional);
+    const nb = $('#homeNext'); nb.innerHTML = '';
+    nb.appendChild(nx
+      ? el('button', { class: 'btn', type: 'button', text: '다음: ' + nx.next + ' →', onclick: () => openStep(nx) })
+      : el('button', { class: 'btn', type: 'button', text: '리포트 보기 →', onclick: () => go('report') }));
+
+    const cols = [];
+    taken.forEach(ph => cols.push({ ph, label: ph.label, items: [...S.taken], done: true }));
+    design.forEach(ph => cols.push({ ph, label: ph.label, items: (ph.options || []).filter(o => S.selected.has(o.subject)).map(o => o.subject) }));
+    if (S.manual.length) cols.push({ label: '직접 추가 (공동교육과정 등)', items: S.manual.slice(), manual: true });
+    if (!cols.length) grid.appendChild(el('p', { class: 'note', text: '이 학교의 편제 데이터가 없어 로드맵을 그릴 수 없습니다.' }));
+    if (homeCol >= cols.length) homeCol = 0;
+    cols.forEach((c, i) => {
+      const on = i === homeCol;
+      tabs.appendChild(el('button', { type: 'button', role: 'tab', class: on ? 'on' : '', 'aria-selected': String(on),
+        text: c.ph && c.ph.grade ? c.ph.grade + '학년' : c.manual ? '직접 추가' : c.label, onclick: () => { homeCol = i; renderHome(); } }));
+      const col = el('section', { class: 'hcol' + (on ? ' on' : '') + (c.done ? ' past' : '') });
+      const req = c.ph && c.ph.requiredPickCount;
+      col.appendChild(el('h3', { html: `${esc(c.label)}<span>${c.done ? '이수 완료' : req ? `${c.items.length} / ${req}과목` : c.items.length + '과목'}</span>` }));
+      const ul = el('ul');
+      c.items.forEach(sub => {
+        const lvl = recLevel(sub), gt = c.done ? [] : gapTagsFor(sub);
+        const li = el('li', { class: lvl || '' });
+        li.appendChild(el('div', { class: 'hs', html: (lvl === 'core' ? '<i title="학과 핵심">★</i>' : lvl ? '<i title="계열 권장">☆</i>' : '<i></i>') +
+          `<b>${esc(sub)}</b>` + gt.map(t => `<span class="tag-gap">보완:${esc(t)}</span>`).join('') }));
+        if (topics[sub]) li.appendChild(el('div', { class: 'ht', text: '탐구 · ' + topics[sub] }));
+        ul.appendChild(li);
+      });
+      if (!c.items.length) ul.appendChild(el('li', { class: 'empty', text: c.done ? '이수 과목을 아직 입력하지 않았습니다' : '아직 고른 과목이 없습니다' }));
+      col.appendChild(ul);
+      if (!c.done && !c.manual && req && c.items.length < req)
+        col.appendChild(el('button', { class: 'more', type: 'button', text: `＋ 과목 ${req - c.items.length}개 더 고르기`, onclick: () => { go('design'); showDesignPane('pick'); } }));
+      grid.appendChild(col);
+    });
+    $('#homeNote').innerHTML = '★ 학과 핵심 · ☆ 계열 권장 · <span class="tag-gap">보완</span> 진단에서 부족했던 부분을 메우는 과목. ' +
+      '학교 편제가 <b>학년 단위</b>라 학기(1·2학기) 배치는 나누지 않습니다. 실제 학기 배치는 학교 운영에 따릅니다.' +
+      (nTopic ? '' : ' 탐구 주제는 [과목·탐구 → 탐구 설계]에서 만들면 여기에 함께 보입니다.');
   }
 
   function renderDesignOut() {
@@ -2576,7 +2660,17 @@
     };
     $('#addManual').onclick = addManual;
     $('#manualSub').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addManual(); } };
-    $('#genDesign').onclick = renderDesignOut;
+    $('#genDesign').onclick = () => { renderDesignOut(); showDesignPane('inq'); };
+    $$('#designTabs button').forEach(b => b.onclick = () => {
+      if (b.dataset.pane === 'inq' && !$('#designOut').children.length) renderDesignOut();
+      showDesignPane(b.dataset.pane);
+    });
+    $('#backToPick').onclick = () => showDesignPane('pick');
+    $('#bellBtn').onclick = () => {
+      const pn = $('#bellPanel'); pn.hidden = !pn.hidden;
+      $('#bellBtn').setAttribute('aria-expanded', String(!pn.hidden));
+    };
+    if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', () => { if (Store.theme.get() === 'auto') setTheme('auto'); });
     $('#toRecordFromSchool').onclick = () => go('record');
     $('#toMajorFromRecord').onclick = () => go('major');
 

@@ -1,0 +1,221 @@
+{
+ "d-1-start": {
+  "pageHeight": 900,
+  "screens": 1,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 22,
+  "smallTargets": 5,
+  "textChars": 404,
+  "banners": 0,
+  "bannerHeight": 0
+ },
+ "d-2-school": {
+  "pageHeight": 3362,
+  "screens": 3.7,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 25,
+  "smallTargets": 4,
+  "textChars": 4355,
+  "banners": 0,
+  "bannerHeight": 0
+ },
+ "d-3-record": {
+  "pageHeight": 3950,
+  "screens": 4.4,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 54,
+  "smallTargets": 17,
+  "textChars": 2846,
+  "banners": 1,
+  "bannerHeight": 64
+ },
+ "d-4-major": {
+  "pageHeight": 1250,
+  "screens": 1.4,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 29,
+  "smallTargets": 5,
+  "textChars": 1127,
+  "banners": 1,
+  "bannerHeight": 64
+ },
+ "d-5-design": {
+  "pageHeight": 5202,
+  "screens": 5.8,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 31,
+  "smallTargets": 5,
+  "textChars": 4651,
+  "banners": 1,
+  "bannerHeight": 64
+ },
+ "d-0-home": {
+  "pageHeight": 1119,
+  "screens": 1.2,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 22,
+  "smallTargets": 5,
+  "textChars": 712,
+  "banners": 1,
+  "bannerHeight": 64
+ },
+ "d-6-report": {
+  "pageHeight": 7751,
+  "screens": 8.6,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 18,
+  "smallTargets": 5,
+  "textChars": 8939,
+  "banners": 1,
+  "bannerHeight": 64
+ },
+ "d-7-snu": {
+  "pageHeight": 7730,
+  "screens": 8.6,
+  "hOverflow": false,
+  "wideElements": [],
+  "controls": 46,
+  "smallTargets": 14,
+  "textChars": 11557,
+  "banners": 1,
+  "bannerHeight": 64
+ },
+ "d-errors": [],
+ "m-1-start": {
+  "pageHeight": 1143,
+  "screens": 1.4,
+  "hOverflow": false,
+  "wideElements": [
+   "button",
+   "button",
+   "button",
+   "button.done"
+  ],
+  "controls": 22,
+  "smallTargets": 1,
+  "textChars": 404,
+  "banners": 0,
+  "bannerHeight": 0
+ },
+ "m-2-school": {
+  "pageHeight": 8353,
+  "screens": 10.3,
+  "hOverflow": false,
+  "wideElements": [
+   "button.done",
+   "button",
+   "button.done",
+   "button.done",
+   "thead",
+   "tbody"
+  ],
+  "controls": 25,
+  "smallTargets": 0,
+  "textChars": 4355,
+  "banners": 0,
+  "bannerHeight": 0
+ },
+ "m-3-record": {
+  "pageHeight": 5962,
+  "screens": 7.3,
+  "hOverflow": false,
+  "wideElements": [
+   "button.done",
+   "button",
+   "button.done",
+   "button.done"
+  ],
+  "controls": 54,
+  "smallTargets": 2,
+  "textChars": 2846,
+  "banners": 1,
+  "bannerHeight": 84
+ },
+ "m-4-major": {
+  "pageHeight": 2899,
+  "screens": 3.6,
+  "hOverflow": false,
+  "wideElements": [
+   "button.done",
+   "button.done",
+   "button.done"
+  ],
+  "controls": 29,
+  "smallTargets": 1,
+  "textChars": 1127,
+  "banners": 1,
+  "bannerHeight": 125
+ },
+ "m-5-design": {
+  "pageHeight": 8876,
+  "screens": 10.9,
+  "hOverflow": false,
+  "wideElements": [
+   "button.done"
+  ],
+  "controls": 31,
+  "smallTargets": 1,
+  "textChars": 4651,
+  "banners": 1,
+  "bannerHeight": 105
+ },
+ "m-0-home": {
+  "pageHeight": 1574,
+  "screens": 1.9,
+  "hOverflow": false,
+  "wideElements": [
+   "button.done",
+   "button.done",
+   "button.done",
+   "button.done"
+  ],
+  "controls": 23,
+  "smallTargets": 1,
+  "textChars": 487,
+  "banners": 1,
+  "bannerHeight": 105
+ },
+ "m-6-report": {
+  "pageHeight": 16759,
+  "screens": 20.6,
+  "hOverflow": false,
+  "wideElements": [
+   "thead",
+   "tbody",
+   "thead",
+   "tbody"
+  ],
+  "controls": 18,
+  "smallTargets": 1,
+  "textChars": 8939,
+  "banners": 1,
+  "bannerHeight": 105
+ },
+ "m-7-snu": {
+  "pageHeight": 21647,
+  "screens": 26.7,
+  "hOverflow": false,
+  "wideElements": [
+   "thead",
+   "tbody",
+   "thead",
+   "tbody",
+   "thead",
+   "tbody"
+  ],
+  "controls": 46,
+  "smallTargets": 20,
+  "textChars": 11557,
+  "banners": 1,
+  "bannerHeight": 105
+ },
+ "m-errors": [],
+ "themeFollowsOS": true
+}

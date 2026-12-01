@@ -449,3 +449,64 @@ body.light{ --snu-ja:#2f6bd6; --snu-il:#c2760a; }
   border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;margin-right:4px}
 .linkbox{margin-top:10px;padding:10px 12px;border-left:3px solid var(--accent);background:rgba(79,140,255,.07);border-radius:0 8px 8px 0;font-size:13px;line-height:1.75}
 .linkbox .q{margin:6px 0;color:var(--muted);font-style:italic;line-height:1.7}
+
+/* ===== PRO 1.1 — 내 로드맵 홈 · 설계 하위 탭 · 알림 기록 · 모바일 ===== */
+.bell{position:relative;display:inline-block;margin:12px 0 0 6px;vertical-align:top}
+.bell>button{background:var(--chip);border:1px solid var(--line);color:var(--sub);border-radius:10px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:34px}
+#bellCount{background:var(--accent);color:#fff;border-radius:999px;padding:0 7px;margin-left:4px;font-size:11px}
+#bellPanel{position:absolute;right:0;top:calc(100% + 6px);z-index:60;width:min(420px,calc(100vw - 32px));max-height:60vh;overflow:auto;text-align:left;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.bell-h{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:13px}
+#bellList{list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--txt)}
+#bellList li{padding:8px 0;border-top:1px solid var(--line)}
+#bellList li span{color:var(--sub);margin-right:6px}
+#bellList li.err b{color:var(--bad)} #bellList li.warn b{color:var(--warn)}
+
+.home-head{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.home-head h2{margin:4px 0 2px;font-size:22px}
+.home-next .btn{width:auto;margin:0}
+.home-prog{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:14px 0}
+.home-prog button{background:var(--chip);border:1px solid var(--line);color:var(--sub);border-radius:999px;padding:6px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;min-height:34px}
+.home-prog li.done button{border-color:var(--ok);color:var(--ok)}
+.home-prog li.part button{border-color:var(--warn);color:var(--warn)}
+.home-tabs{display:none}
+.home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.hcol{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.hcol.past{opacity:.85;border-style:dashed}
+.hcol h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.hcol h3 span{color:var(--sub);font-size:12.5px;font-weight:600;white-space:nowrap}
+.hcol ul{list-style:none;margin:0;padding:0}
+.hcol li{padding:9px 0;border-top:1px solid var(--line)}
+.hcol li:first-child{border-top:0}
+.hcol .hs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.hcol .hs i{font-style:normal;color:var(--warn);width:14px}
+.hcol .ht{margin:3px 0 0 20px;font-size:12.5px;color:var(--sub)}
+.hcol li.empty{color:var(--sub);font-size:13px}
+.hcol .more{width:100%;margin-top:10px;background:transparent;border:1px dashed var(--accent);color:var(--accent);border-radius:10px;padding:10px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
+
+.subtabs{display:flex;gap:6px;margin:10px 0 14px;border-bottom:1px solid var(--line)}
+.subtabs button{background:transparent;border:0;border-bottom:3px solid transparent;color:var(--sub);padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+.subtabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+@media(max-width:640px){
+  /* 단계 버튼 → 화면 아래 고정 한 줄(가로 스크롤). 3줄로 접혀 첫 화면을 차지하던 문제(U6) */
+  .steps{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;background:var(--panel);border-top:1px solid var(--line);scrollbar-width:none}
+  .steps::-webkit-scrollbar{display:none}
+  .steps button{flex:0 0 auto;min-height:40px}
+  body{padding-bottom:72px}
+  header .lead{display:none}
+  /* 터치 영역 최소 44px(U7) */
+  .btn,.opt,.theme-seg button,.home-prog button,.bell>button,select,input[type=text]{min-height:44px}
+  .opt{display:inline-flex;align-items:center}
+  input[type=checkbox]{width:22px;height:22px}
+  /* 홈: 한 번에 한 학년 */
+  .home-tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
+  .home-tabs button{flex:0 0 auto;background:var(--chip);border:1px solid var(--line);color:var(--sub);border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;min-height:44px}
+  .home-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .hcol:not(.on){display:none}
+  .home-next,.home-next .btn{width:100%}
+  /* 표는 상자 안에서 가로 스크롤(U4) */
+  #report table,#p-snu table,.ach-table{display:block;overflow-x:auto;max-width:100%;min-width:0!important}
+}
+@media print{.bell,.subtabs{display:none!important}#paneInq[hidden]{display:block!important}}

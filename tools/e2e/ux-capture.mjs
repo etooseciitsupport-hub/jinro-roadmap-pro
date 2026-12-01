@@ -66,6 +66,7 @@ for (const v of VIEWS) {
   await page.click('#applyRec'); await page.waitForTimeout(300);
   await page.click('#genDesign'); await page.waitForTimeout(500);
   await shot('5-design');
+  if (await page.locator('#steps button[data-step="home"]').count()) { await go('home'); await shot('0-home'); }   // PRO 1.1~
   await go('report'); await page.waitForTimeout(300);
   await shot('6-report');
   await go('snu'); await page.waitForTimeout(800);
@@ -77,5 +78,5 @@ await browser.close();
 
 /* 테마는 직접 고르는 버튼(다크·그레이·라이트)만 있다 — 기기 설정(prefers-color-scheme)을 따르는지 */
 const css = fs.readFileSync(E2E.ROOT + '/assets/css/app.css', 'utf8');
-report.themeFollowsOS = /prefers-color-scheme/.test(css);
+report.themeFollowsOS = /prefers-color-scheme/.test(css + fs.readFileSync(E2E.ROOT + '/assets/js/app.js', 'utf8'));   // 1.1~ 'auto' 는 app.js
 console.log(JSON.stringify(report, null, 1));
