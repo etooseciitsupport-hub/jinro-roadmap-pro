@@ -85,6 +85,7 @@
      예전에는 페이지를 새로 고치기 전까지 방금 만든 ID가 목록에 안 보여서
      "저장이 안 된다"처럼 보였다. */
   let refreshProfileList = null;
+  let loadProfile = null;   // initStart 에서 채운다 (불러오기·되돌리기·복원 공용)
 
   function persist(step, detail) {
     if (!S.profile) return;
@@ -96,6 +97,7 @@
     if (S.grades) S.profile.grades = S.grades;
     if (step) Store.log(S.profile, step, detail);
     const ok = Store.save(S.profile);
+    if (ok) Store.snap.add(S.profile, step);   // PRO 1.2: 설계 상태를 되돌릴 수 있게 남긴다
     if (ok && refreshProfileList) refreshProfileList(S.profile.studentKey);
     renderHistory();
   }
@@ -174,7 +176,17 @@
       if (!id) { banner('info', '명단에서 학생을 선택해 주세요.', ''); return; }
       const p = Store.get(id);
       if (!p) return;
+      await loadProfile(p);
+    };
+    /* 불러오기·되돌리기·백업 복원이 모두 이 길로 화면을 다시 그린다 */
+    loadProfile = async (p, msg) => {
+      const id = p.studentKey;
+      /* ★ 복원할 값은 먼저 잡아 둔다 — 아래 학교 선택이 저장(persist)을 부르면서
+           아직 복원 전인 학과(programId)를 빈 값으로 덮어쓰던 문제 (PRO 1.2에서 발견) */
+      const want = { schoolPath: p.schoolPath, trackId: p.trackId, majorId: p.majorId, programId: p.programId };
       S.profile = p;
+      S.major = null; S.program = null;
+      $('#designOut').innerHTML = '';
       nameOk.checked = true; syncConsent();
       nameIn.value = p.studentName || id;
       applyEntry(p.entryGrade);
@@ -187,14 +199,18 @@
       S.sections = (p.record && p.record.sections) || null;
       renderGrades();
       renderRecordEditor();
-      banner('info', `'${p.studentName || id}' 학생을 불러왔습니다.`, p.schoolName ? `학교: ${p.schoolName}` : '');
-      if (p.schoolPath) await selectSchoolByPath(p.schoolPath, p.trackId);
-      if (p.majorId) await selectMajor(p.majorId, { restoring: true });
-      if (p.programId) await selectProgram(p.programId, { restoring: true });
+      banner('info', msg || `'${p.studentName || id}' 학생을 불러왔습니다.`, p.schoolName ? `학교: ${p.schoolName}` : '');
+      if (want.schoolPath) await selectSchoolByPath(want.schoolPath, want.trackId);
+      if (want.majorId) await selectMajor(want.majorId, { restoring: true });
+      if (want.programId) await selectProgram(want.programId, { restoring: true });
+      if (S.profile.programId !== want.programId) { S.profile.programId = want.programId; Store.save(S.profile); }
       renderGapBanners();
       if (p.record && p.record.consent) { $('#consentBox').hidden = true; $('#uploadBox').hidden = false; }
       if (S.diagnosis) renderDiagnosis();
       renderHistory();
+      /* 탐구 주제는 저장된 순서(topicIdx)로 정해지므로 다시 만들어도 같다 — 홈에 주제가 비지 않게 */
+      if (S.selected.size && (S.major || S.program)) renderDesignOut({ silent: true });
+      if (sel) sel.value = id;
       go(p.schoolId ? 'home' : 'start');
     };
 
@@ -1488,12 +1504,72 @@
         col.appendChild(el('button', { class: 'more', type: 'button', text: `＋ 과목 ${req - c.items.length}개 더 고르기`, onclick: () => { go('design'); showDesignPane('pick'); } }));
       grid.appendChild(col);
     });
+    renderSnaps();
     $('#homeNote').innerHTML = '★ 학과 핵심 · ☆ 계열 권장 · <span class="tag-gap">보완</span> 진단에서 부족했던 부분을 메우는 과목. ' +
       '학교 편제가 <b>학년 단위</b>라 학기(1·2학기) 배치는 나누지 않습니다. 실제 학기 배치는 학교 운영에 따릅니다.' +
       (nTopic ? '' : ' 탐구 주제는 [과목·탐구 → 탐구 설계]에서 만들면 여기에 함께 보입니다.');
   }
 
-  function renderDesignOut() {
+  /* ===========================================================
+     PRO 1.2 · 변경 이력(설계 스냅샷) · 전체 백업 · 복원
+     =========================================================== */
+  function snapSummary(d) {
+    const n = (d.chosenSubjects || []).length, m = (d.manualSubjects || []).length;
+    return `과목 ${n}개` + (m ? ` (직접 추가 ${m})` : '') + (d.programId ? '' : d.majorId ? ' · 세부 학과 없음' : ' · 계열 없음');
+  }
+  function renderSnaps() {
+    const host = $('#snapList'); if (!host) return;
+    host.innerHTML = '';
+    const list = S.profile ? Store.snap.list(S.profile.studentKey) : [];
+    $('#snapCount').textContent = list.length ? `${list.length}개` : '';
+    if (list.length < 2) { host.appendChild(el('li', { class: 'note', text: '설계를 바꾸면 그때마다 여기에 남습니다. 예전 상태로 되돌릴 수 있습니다.' })); return; }
+    list.forEach((it, i) => {
+      const li = el('li', { class: i === 0 ? 'cur' : '' });
+      li.appendChild(el('div', { html: `<b>${esc(it.label)}</b> <span class="note">${esc(it.at)} · ${esc(snapSummary(it.data))}</span>` }));
+      if (i === 0) li.appendChild(el('span', { class: 'note', text: '지금 상태' }));
+      else li.appendChild(el('button', { class: 'btn sm ghost', type: 'button', text: '이 상태로 되돌리기', onclick: () => restoreSnap(it) }));
+      host.appendChild(li);
+    });
+  }
+  async function restoreSnap(it) {
+    if (!S.profile || !loadProfile) return;
+    if (!confirm(`'${it.at} · ${it.label}' 상태로 되돌릴까요?\n지금 상태도 이력에 남으므로 다시 돌아올 수 있습니다.`)) return;
+    Store.snap.add(S.profile, '되돌리기 직전');
+    const next = Store.snap.applyTo(S.profile, it);
+    Store.log(next, '되돌리기', `${it.at} · ${it.label}`);
+    Store.save(next); Store.snap.add(next, '되돌림: ' + it.label);
+    await loadProfile(Store.get(next.studentKey), `${it.at} 상태로 되돌렸습니다.`);
+  }
+
+  function download(name, obj) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function backupAll() {
+    if (S.profile) persist(null);
+    const b = Store.backup();
+    if (!b.count) { banner('info', '저장된 학생이 없습니다.', '학생을 명단에 추가한 뒤 백업할 수 있습니다.'); return; }
+    if (!confirm(`학생 ${b.count}명의 설계·진단·변경 이력을 파일 하나로 저장합니다.\n\n이 파일에는 학생 이름과 생기부에서 읽은 내용이 들어 있습니다(생기부 원문은 빠짐).\n공용 PC·메신저·공개 폴더에 두지 마세요.`)) return;
+    download(`로드맵PRO_백업_${todayKST()}_${b.count}명.json`, b);
+    banner('info', `학생 ${b.count}명을 백업 파일로 저장했습니다.`, '다른 기기에서는 [백업 파일에서 복원]으로 불러옵니다.');
+  }
+  async function restoreFromFile(file) {
+    let obj;
+    try { obj = JSON.parse(await file.text()); }
+    catch (e) { banner('err', '백업 파일을 읽지 못했습니다', 'JSON 형식이 아닙니다. 이 앱에서 저장한 백업 파일인지 확인해 주세요.'); return; }
+    const r = Store.restore(obj);
+    if (!r.ok) { banner('err', '복원하지 못했습니다', r.error); return; }
+    if (refreshProfileList) refreshProfileList(S.profile && S.profile.studentKey);
+    banner('info', `백업에서 학생 ${r.added + r.updated}명을 복원했습니다.`,
+      `새로 추가 ${r.added} · 더 최근 것으로 바꿈 ${r.updated} · 이 브라우저 것이 더 최근이라 유지 ${r.kept}` + (r.invalid ? ` · 형식이 맞지 않아 건너뜀 ${r.invalid}` : '') +
+      (r.updated ? ' — 바뀐 학생은 변경 이력에 "복원 전 상태"가 남아 되돌릴 수 있습니다.' : ''));
+    if (S.profile && r.updated && loadProfile) { const cur = Store.get(S.profile.studentKey); if (cur && cur.updatedAt !== S.profile.updatedAt) await loadProfile(cur, '복원한 기록으로 다시 불러왔습니다.'); }
+  }
+
+  /* opts.silent: 불러오기·되돌리기 때 다시 그리기만 하고 기록(persist)은 남기지 않는다 */
+  function renderDesignOut(opts) {
     const host = $('#designOut'); host.innerHTML = '';
     const picked = [...S.selected];
     if (!picked.length) { host.appendChild(el('p', { class: 'note', text: '과목을 하나 이상 선택한 뒤 [탐구 설계 생성]을 눌러 주세요.' })); return; }
@@ -1578,7 +1654,7 @@
         text: '※ 검색으로 실재를 확인한 자료만 표시합니다. 논문은 KCI·RISS·DBpia에서 주제어로 추가 검색하세요.' }));
       host.appendChild(box);
     }
-    persist('탐구 설계 생성', `${made}과목 배정 / 선택 ${picked.length}과목`);
+    if (!(opts && opts.silent)) persist('탐구 설계 생성', `${made}과목 배정 / 선택 ${picked.length}과목`);
   }
 
   /* 과목별 탐구 모달 */
@@ -2640,6 +2716,8 @@
     $('#printBtn').onclick = () => window.print();
     $('#saveBtn').onclick = () => { persist('저장', '수동 저장'); banner('info', '저장했습니다.', '이 브라우저에만 저장됩니다.'); };
     $('#exportBtn').onclick = exportJSON;
+    $('#backupBtn').onclick = backupAll;
+    $('#restoreFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) restoreFromFile(f); };
     $('#wipeBtn').onclick = () => {
       if (!S.profile) return;
       if (!confirm('이 학생의 모든 데이터(설계·진단·성적·이력)를 삭제할까요? 되돌릴 수 없습니다.')) return;

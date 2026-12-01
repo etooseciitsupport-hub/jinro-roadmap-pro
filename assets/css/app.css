@@ -510,3 +510,14 @@ body.light{ --snu-ja:#2f6bd6; --snu-il:#c2760a; }
   #report table,#p-snu table,.ach-table{display:block;overflow-x:auto;max-width:100%;min-width:0!important}
 }
 @media print{.bell,.subtabs{display:none!important}#paneInq[hidden]{display:block!important}}
+
+/* ===== PRO 1.2 — 변경 이력 · 백업 ===== */
+.snaps{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel2)}
+.snaps summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center;gap:6px}
+#snapList{list-style:none;margin:8px 0;padding:0;max-height:360px;overflow:auto}
+#snapList li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+#snapList li.cur b{color:var(--accent)}
+#snapList .btn{flex:0 0 auto}
+.backup-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.backup-row label.btn{display:inline-flex;align-items:center}
+@media(max-width:640px){#snapList li{flex-direction:column;align-items:flex-start}.snaps summary{min-height:44px}}

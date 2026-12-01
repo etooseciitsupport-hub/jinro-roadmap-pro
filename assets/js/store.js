@@ -9,6 +9,12 @@
   const LEGACY_KEY = 'jinro.profiles.v4';  // 읽기만 한다(가져오기). 절대 쓰지 않는다
   const THEME_KEY = 'jrp.theme';
   const LAST_KEY = 'jrp.lastProfile';
+  const SNAP_KEY = 'jrp.snapshots.v1';     // 학생별 설계 스냅샷 (되돌리기용)
+  const SNAP_MAX = 30;
+  /* 스냅샷에는 설계 필드만 담는다 — 생기부 칸·성적은 크고(저장 공간 5MB 한도), 되돌릴 대상이 아니다 */
+  const SNAP_FIELDS = ['schoolId', 'schoolName', 'schoolPath', 'trackId', 'entryGrade', 'majorId', 'programId',
+    'takenSubjects', 'takenLocked', 'chosenSubjects', 'manualSubjects', 'topicIdx'];
+  const BACKUP_APP = 'jinro-roadmap-pro';
 
   const SYL = ['별빛', '푸른', '하늘', '단단', '고요', '맑은', '너른', '깊은', '새벽', '한결', '바람', '무늬'];
 
@@ -55,6 +61,15 @@
     };
   }
 
+  function readSnaps() {
+    try { return JSON.parse(localStorage.getItem(SNAP_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function writeSnaps(all) {
+    try { localStorage.setItem(SNAP_KEY, JSON.stringify(all)); return true; } catch (e) { return false; }
+  }
+  const pickDesign = p => { const d = {}; SNAP_FIELDS.forEach(k => { d[k] = p[k] == null ? null : JSON.parse(JSON.stringify(p[k])); }); return d; };
+  const clean = p => { const c = JSON.parse(JSON.stringify(p)); if (c.record) { delete c.record.raw; c.record.rawStored = false; } return c; };   // 원문은 밖으로 내보내지 않음
+
   const Store = {
     newId,
     list() { return Object.keys(readAll()).sort(); },
@@ -76,6 +91,63 @@
       const all = readAll();
       delete all[id];
       writeAll(all);
+      const sn = readSnaps(); delete sn[id]; writeSnaps(sn);
+    },
+
+    /* ---------- 설계 스냅샷 · 되돌리기 ---------- */
+    snap: {
+      list(id) { return (readSnaps()[id] || []).slice().reverse(); },   // 최신이 앞
+      /* label 이 없으면(과목 칩 클릭 등) 2분 안의 직전 무제 스냅샷을 덮어써 한도를 아낀다 */
+      add(profile, label) {
+        if (!profile || !profile.studentKey) return false;
+        const all = readSnaps(), arr = all[profile.studentKey] || [];
+        const data = pickDesign(profile), last = arr[arr.length - 1];
+        if (last && JSON.stringify(last.data) === JSON.stringify(data)) {
+          /* 같은 상태는 새로 남기지 않되, 이어진 작업 이름은 붙인다 — "학과 선택 · 권장 과목 자동 선택" (목록에서 찾을 수 있게) */
+          if (label && !last.label.split(' · ').includes(label) && last.label.length < 80) {
+            last.label = last.auto ? label : last.label + ' · ' + label; last.auto = false;
+            all[profile.studentKey] = arr; return writeSnaps(all);
+          }
+          return false;
+        }
+        const item = { at: Core.nowKST(), t: Date.now(), label: label || '과목 선택 변경', data };
+        if (!label && last && last.auto && Date.now() - (last.t || 0) < 120000) arr[arr.length - 1] = Object.assign(item, { auto: true });
+        else arr.push(label ? item : Object.assign(item, { auto: true }));
+        all[profile.studentKey] = arr.slice(-SNAP_MAX);
+        return writeSnaps(all);
+      },
+      /* 스냅샷의 설계 필드를 프로필에 덮어쓴 사본을 돌려준다(저장은 호출한 쪽에서) */
+      applyTo(profile, item) { return Object.assign(JSON.parse(JSON.stringify(profile)), JSON.parse(JSON.stringify(item.data))); },
+    },
+
+    /* ---------- 전체 백업 · 복원 (기기 이전) ---------- */
+    backup() {
+      const all = readAll(), out = {};
+      Object.keys(all).forEach(k => { out[k] = clean(all[k]); });
+      return { app: BACKUP_APP, kind: 'backup', format: 1, version: Core.VERSION, exportedAt: Core.nowKST(), count: Object.keys(out).length, profiles: out, snapshots: readSnaps() };
+    },
+    /* 학생별로 더 최근(updatedAt) 것을 남긴다. 덮어쓰기 전 상태는 스냅샷으로 남겨 되돌릴 수 있게 한다 */
+    restore(obj) {
+      if (!obj || obj.app !== BACKUP_APP || obj.kind !== 'backup' || !obj.profiles || typeof obj.profiles !== 'object' || Array.isArray(obj.profiles))
+        return { ok: false, error: '247 진로 학습 로드맵 PRO의 백업 파일이 아닙니다.' };
+      const all = readAll(), sn = readSnaps(), r = { ok: true, added: 0, updated: 0, kept: 0, invalid: 0, names: [] };
+      Object.entries(obj.profiles).forEach(([k, p]) => {
+        if (!p || typeof p !== 'object' || p.studentKey !== k) { r.invalid++; return; }
+        const cur = all[k];
+        if (cur && String(cur.updatedAt || '') >= String(p.updatedAt || '')) { r.kept++; return; }
+        if (cur) {
+          (sn[k] = sn[k] || []).push({ at: Core.nowKST(), t: Date.now(), label: '복원 전 상태', data: pickDesign(cur) });
+          r.updated++;
+        } else r.added++;
+        all[k] = clean(p);
+        const inc = (obj.snapshots && Array.isArray(obj.snapshots[k])) ? obj.snapshots[k] : [];
+        const seen = new Set((sn[k] || []).map(x => x.at + '|' + x.label));
+        sn[k] = (sn[k] || []).concat(inc.filter(x => x && x.data && !seen.has(x.at + '|' + x.label)))
+          .sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-SNAP_MAX);
+        r.names.push(p.studentName || k);
+      });
+      if (!writeAll(all) || !writeSnaps(sn)) return { ok: false, error: '브라우저 저장 공간에 쓰지 못했습니다.' };
+      return r;
     },
 
     log(profile, step, detail) {
