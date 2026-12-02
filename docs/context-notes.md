@@ -47,3 +47,10 @@
 - 불러오기·되돌리기·복원 뒤 탐구 주제는 조용히 다시 만든다(renderDesignOut silent — 기록 안 남김). 주제는 topicIdx로 정해져 결과가 같다.
 - 백업 파일: app/kind/format/version/count/profiles/snapshots. 생기부 원문(record.raw)은 빼고(기존 단일 내보내기와 같은 규칙) 학생 이름·읽은 칸은 들어감 → 저장 전 확인 창에 개인정보 경고.
 - 복원 병합: 학생별 updatedAt이 더 최근인 쪽을 남김. 바꾼 학생은 "복원 전 상태" 스냅샷을 남겨 되돌릴 수 있게 함. 형식이 다른 파일·JSON 아닌 파일은 아무것도 쓰지 않고 거부.
+
+## 2026-12-02 첫 배포
+- etooseciitsupport-hub/jinro-roadmap-pro (공개 — 기존 jinro-dash·Expert-Course·ipsi-pick·ipsi247과 같음) 생성, omnisis01 협업자(write) 초대·수락, main 푸시, Pages = main / (root).
+- 운영 주소 https://etooseciitsupport-hub.github.io/jinro-roadmap-pro/ — pro-1.2.0 확인(core.js VERSION·index ?v=), 데이터 JSON 200, 콘솔 오류 0.
+- 저장소 생성·Pages 설정은 사용자가 내장 브라우저에서 hub 로그인 후 진행. 협업자 추가 버튼은 자동 권한 검사가 막아 사용자가 직접 누름.
+- 이후 배포: 이 폴더에서 커밋 → `git push`(omnisis01). 버전(core.js VERSION = index.html ?v=)을 올릴 것.
+- 원격 jinro-dash-local(로컬 참조)은 남겨 둠. origin = hub 저장소.
