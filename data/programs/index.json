@@ -1,5 +1,12 @@
 {
   "schemaVersion": "4.2",
+  "provenance": {
+    "source": "학과별 핵심·권장 과목·탐구 주제 (내부 정리) · 추천 도서는 검색 확인(resources[].verified)",
+    "baseYear": null,
+    "confidence": "내부 정리",
+    "evidence": "학과 파일 전체(programs/*.json)에 적용. tools/build-programs.mjs 가 다시 만들어도 유지",
+    "recordedAt": "2026-12-02"
+  },
   "programs": [
     {
       "programId": "mechanical",

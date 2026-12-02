@@ -219,8 +219,11 @@ for (const p of CATALOG) {
     path: `programs/${p.id}.json`, topicCount: total, ownTopicCount: doc.ownTopicCount });
 }
 
-fs.writeFileSync(path.join(ROOT, 'data/programs/index.json'),
-  JSON.stringify({ schemaVersion: '4.2', programs: index }, null, 2));
+/* PRO 1.3: 출처(provenance)는 사람이 적은 값이라 다시 만들 때도 그대로 둔다 */
+const pidxPath = path.join(ROOT, 'data/programs/index.json');
+const prevProv = fs.existsSync(pidxPath) ? (JSON.parse(fs.readFileSync(pidxPath, 'utf8')).provenance || null) : null;
+fs.writeFileSync(pidxPath,
+  JSON.stringify(Object.assign({ schemaVersion: '4.2' }, prevProv ? { provenance: prevProv } : {}, { programs: index }), null, 2));
 
 /* ===========================================================
    계열(majors)에도 focusAreas · areaMap · topicPools를 넣는다

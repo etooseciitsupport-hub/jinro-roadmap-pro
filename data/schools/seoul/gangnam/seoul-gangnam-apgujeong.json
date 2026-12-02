@@ -8,6 +8,22 @@
     "sigungu": "강남구"
   },
   "source": "학교 교육과정 편제표(2022 개정) / 학교알리미",
+  "provenance": {
+    "curriculum": {
+      "source": "학교알리미 「학교교육과정 편성·운영·평가 계획」 편제표·단위배당표",
+      "baseYear": null,
+      "confidence": "공개데이터",
+      "evidence": "legacy/index.html 원본(이 데이터를 뽑아 온 v4 화면)의 출처 표기 — \"경기고 = 2026학년도\". 이 학교의 편제 학년도는 원본에 없어 미기재",
+      "recordedAt": "2026-12-02"
+    },
+    "achievement": {
+      "source": "학교알리미 「교과별 학업성취 사항」 공시",
+      "baseYear": 2025,
+      "confidence": "공개데이터",
+      "evidence": "legacy/index.html 원본(이 데이터를 뽑아 온 v4 화면)의 출처 표기 — \"교과별 학업성취 사항(2025학년도)\", legacy/ach.js 에 이 학교 포함",
+      "recordedAt": "2026-12-02"
+    }
+  },
   "referenceGroup": null,
   "programs": [],
   "professionalSubjects": [],

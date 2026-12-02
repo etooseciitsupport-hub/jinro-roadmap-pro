@@ -1,5 +1,12 @@
 {
   "schemaVersion": "4.0",
+  "provenance": {
+    "source": "수록 학교 색인 (앱 내부 목록)",
+    "baseYear": null,
+    "confidence": "내부 정리",
+    "evidence": "updatedAt 필드. 학교 데이터 자체의 출처는 각 학교 파일 provenance",
+    "recordedAt": "2026-12-02"
+  },
   "updatedAt": "2026-11",
   "sido": [
     {

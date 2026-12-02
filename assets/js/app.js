@@ -328,7 +328,8 @@
       S.profile.schoolId = data.schoolId; S.profile.schoolName = data.name; S.profile.schoolPath = path;
     }
     $('#hSchool').textContent = `🏫 ${data.name}` + (data.region ? ` · ${data.region.sido} ${data.region.sigungu}` : '');
-    $('#schoolNote').innerHTML = `출처: ${esc(data.source || '미기재')} · 유형: <b>${esc(data.schoolType || '미기재')}</b>`;
+    const pv = data.provenance || {};
+    $('#schoolNote').innerHTML = `편제 출처: ${provLine(pv.curriculum)}<br>학업성취 출처: ${provLine(pv.achievement)}<br>유형: <b>${esc(data.schoolType || '미기재')}</b>`;
     $('#schoolBody').hidden = false;
     if (syncRegionSelects) syncRegionSelects(path);
     $('#schoolSel').value = path;
@@ -466,7 +467,8 @@
     }
     const ilban = rg.groups.find(g => g.schoolType === '일반고') || rg.groups[0];
     const jasa = rg.groups.find(g => g.schoolType === '자사고') || rg.groups[rg.groups.length - 1];
-    note.innerHTML = `— 자사고 ${jasa.members.length} + 일반고 ${ilban.members.length} <span class="badge b-real">실측</span>`;
+    note.innerHTML = `— 자사고 ${jasa.members.length} + 일반고 ${ilban.members.length} <span class="badge b-real">실측</span>` +
+      ` · 기준연도: 내 학교 ${yearBadge(schoolProv('achievement'))} / 참조군 ${yearBadge(rg.provenance)}`;
 
     if (!m) {
       host.appendChild(el('p', { class: 'note', html: '내 학교의 교과 지표가 <span class="badge none">미입력</span>이라 비교할 수 없습니다. 없는 값은 만들어 넣지 않습니다.' }));
@@ -580,7 +582,7 @@
       tabs.appendChild(b);
     });
     body.appendChild(el('p', { class: 'note', html:
-      `출처: ${esc(sa.source || '미기재')} <span class="badge ok">공개데이터</span> · 숫자는 <b>과목별 원점수 평균</b>과 A·B 성취 비율이며 개인 성적이 아닙니다.` }));
+      `출처: ${esc(sa.source || '미기재')} · ${yearBadge(schoolProv('achievement'))} ${confBadge(schoolProv('achievement'))} · 숫자는 <b>과목별 원점수 평균</b>과 A·B 성취 비율이며 개인 성적이 아닙니다.` }));
 
     const gsubs = rows.filter(r => r.grade === achGrade);
     const split = el('div', { class: 'semSplit' });
@@ -659,7 +661,7 @@
       b.onclick = () => { achGrade = g; renderAchievement(); };
       tabs.appendChild(b);
     });
-    body.appendChild(el('p', { class: 'note', html: `출처: ${esc(ach.source || '미기재')} <span class="badge ok">공개데이터</span> · 교과군 평균입니다.` }));
+    body.appendChild(el('p', { class: 'note', html: `출처: ${esc(ach.source || '미기재')} · ${yearBadge(schoolProv('achievement'))} ${confBadge(schoolProv('achievement'))} · 교과군 평균입니다.` }));
     const sems = ach.byGrade[achGrade] || {};
     Object.keys(sems).sort().forEach(sem => {
       const t = el('table', { class: 'ach-table' });
@@ -1435,6 +1437,12 @@
      PRO 홈 · 내 로드맵 — 편제 구간(학년)별로 고른 과목과 탐구 주제를 한 장에 보인다.
      ★ 학기로 나누지 않는다: 편제 데이터(tracks[].phases)가 학년 단위라 학기 칸은 지어낸 정보가 된다.
      =========================================================== */
+  /* PRO 1.3 · 자료 출처 표기 — 기준연도는 근거가 있을 때만, 없으면 '미기재' (지어내지 않음) */
+  const yearBadge = pv => pv && pv.baseYear ? `<b>${pv.baseYear}학년도</b>` : '<span class="badge none">학년도 미기재</span>';
+  const confBadge = pv => `<span class="badge ${pv && pv.confidence === '내부 정리' ? 'none' : 'ok'}">${esc((pv && pv.confidence) || '출처 미기재')}</span>`;
+  const provLine = pv => pv ? `${esc(pv.source)} · ${yearBadge(pv)} ${confBadge(pv)}` : '<span class="badge none">출처 미기재</span>';
+  const schoolProv = (k) => (S.school && S.school.provenance && S.school.provenance[k]) || null;
+
   function showDesignPane(pane) {
     $('#panePick').hidden = pane !== 'pick';
     $('#paneInq').hidden = pane !== 'inq';
@@ -1569,6 +1577,29 @@
   }
 
   /* opts.silent: 불러오기·되돌리기 때 다시 그리기만 하고 기록(persist)은 남기지 않는다 */
+  async function renderProvPanel() {
+    const host = $('#provBody'); if (!host || host.dataset.done) return;
+    const files = [['수록 학교 목록', 'regions.json'], ['참조군(서울대 수시 다수 배출)', 'reference-groups.json'], ['서울대 배출 분석', 'snu-analysis.json'],
+      ['계열', 'majors/index.json'], ['학과', 'programs/index.json'], ['과목별 탐구 자료', 'research/subjects.json'], ['2015↔2022 과목 대응', 'subject-map-2015.json']];
+    const rows = [];
+    for (const [label, path] of files) { const d = await loadJSON(path); rows.push([label, d && d.provenance]); }
+    const t = el('table', { class: 'prov' });
+    t.innerHTML = '<thead><tr><th>자료</th><th>출처</th><th>기준연도</th><th>구분</th><th>근거</th></tr></thead>';
+    const tb = el('tbody');
+    const addRow = (label, pv) => {
+      const tr = el('tr');
+      tr.innerHTML = `<td>${esc(label)}</td><td>${esc((pv && pv.source) || '미기재')}</td><td>${yearBadge(pv)}</td><td>${confBadge(pv)}</td><td class="note">${esc((pv && pv.evidence) || '')}</td>`;
+      tb.appendChild(tr);
+    };
+    if (S.school) { addRow(`${S.school.name} · 편제`, schoolProv('curriculum')); addRow(`${S.school.name} · 학업성취`, schoolProv('achievement')); }
+    rows.forEach(([l, pv]) => addRow(l, pv));
+    t.appendChild(tb);
+    host.innerHTML = ''; host.appendChild(t);
+    host.appendChild(el('p', { class: 'note', html: '기준연도는 원본 자료에 적힌 경우에만 표시합니다. 근거가 없으면 <span class="badge none">학년도 미기재</span>로 두고 추정하지 않습니다.' +
+      (S.school ? '' : ' 학교를 고르면 그 학교의 편제·학업성취 출처가 맨 위에 함께 나옵니다.') }));
+    host.dataset.done = S.school ? S.school.schoolId : '';
+  }
+
   function renderDesignOut(opts) {
     const host = $('#designOut'); host.innerHTML = '';
     const picked = [...S.selected];
@@ -2434,7 +2465,7 @@
     r.appendChild(el('h2', { text: '1. 학교 교과 편제 요약' }));
     if (!school) r.appendChild(el('p', { text: '학교가 선택되지 않았습니다.' }));
     else {
-      r.appendChild(el('p', { html: `<b>${esc(school.name)}</b> (${esc(school.schoolType || '유형 미기재')}) · 과정: ${esc(S.track ? S.track.label : '-')}<br><span class="note">출처: ${esc(school.source || '미기재')}</span>` }));
+      r.appendChild(el('p', { html: `<b>${esc(school.name)}</b> (${esc(school.schoolType || '유형 미기재')}) · 과정: ${esc(S.track ? S.track.label : '-')}<br><span class="note">편제 출처: ${provLine((school.provenance || {}).curriculum)}<br>학업성취 출처: ${provLine((school.provenance || {}).achievement)}</span>` }));
       const t = el('table');
       t.innerHTML = '<thead><tr><th>구간</th><th>선택 규칙</th><th>개설 과목 수</th><th>진로+융합선택 수</th></tr></thead>';
       const tb = el('tbody');
@@ -2482,7 +2513,8 @@
       t.appendChild(tb); r.appendChild(t);
       r.appendChild(el('p', { class: 'note', html:
         `일반고 참조군: ${esc(il.members.join(', '))} · 자사고 참조군: ${esc(ja.members.join(', '))}<br>` +
-        `모두 <b>학교 평균</b>이며 개인 성적이 아닙니다. 출처: ${esc(il.source || '학교알리미')}` }));
+        `모두 <b>학교 평균</b>이며 개인 성적이 아닙니다. 출처: ${esc(il.source || '학교알리미')}` +
+        `<br>기준연도 — 내 학교 학업성취 ${yearBadge((school.provenance || {}).achievement)} · 참조군 집계 ${yearBadge(rg.provenance)}. 연도가 다르거나 미기재면 차이를 그대로 해석하지 마세요.` }));
       const selfGroups = [il, ja].filter(g => (g.members || []).some(mm => sameSchool(mm, school.name)));
       if (selfGroups.length) r.appendChild(el('p', { html:
         `<b>참고 —</b> ${esc(school.name)}은(는) ${esc(selfGroups.map(g => g.label).join('·'))}의 구성 학교입니다. ` +
@@ -2716,6 +2748,10 @@
     $('#printBtn').onclick = () => window.print();
     $('#saveBtn').onclick = () => { persist('저장', '수동 저장'); banner('info', '저장했습니다.', '이 브라우저에만 저장됩니다.'); };
     $('#exportBtn').onclick = exportJSON;
+    $('#provBox').addEventListener('toggle', () => {
+      const h = $('#provBody'); if (h.dataset.done !== undefined && h.dataset.done !== (S.school ? S.school.schoolId : '')) delete h.dataset.done;
+      if ($('#provBox').open) renderProvPanel();
+    });
     $('#backupBtn').onclick = backupAll;
     $('#restoreFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) restoreFromFile(f); };
     $('#wipeBtn').onclick = () => {

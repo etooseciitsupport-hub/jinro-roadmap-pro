@@ -8,6 +8,22 @@
     "sigungu": "대전 유성구"
   },
   "source": "2025·2023학년도 입학생 교육과정편제표 · 2025학년도 교과별 학업성취사항 (학교 제공)",
+  "provenance": {
+    "curriculum": {
+      "source": "교육과정 편제표 — 2025·2023학년도 입학생 (학교 제공)",
+      "baseYear": 2025,
+      "confidence": "학교 제공",
+      "evidence": "source 필드 \"2025·2023학년도 입학생 교육과정편제표\". 기준연도는 최신 입학생 학년도",
+      "recordedAt": "2026-12-02"
+    },
+    "achievement": {
+      "source": "교과별 학업성취사항 (학교 제공 엑셀)",
+      "baseYear": 2025,
+      "confidence": "학교 제공",
+      "evidence": "achievement.source \"2025학년도 교과별 학업성취사항\"",
+      "recordedAt": "2026-12-02"
+    }
+  },
   "referenceGroup": null,
   "programs": [],
   "professionalSubjects": [

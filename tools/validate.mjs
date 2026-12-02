@@ -23,6 +23,27 @@ const CATS = ['공통과목', '일반선택', '진로선택', '융합선택'];
 const PLAN_CATS = [...CATS, '전문교과'];
 const CORE_AREAS = ['국어', '수학', '영어', '과학', '사회'];
 
+/* ---- PRO 1.3: 출처(provenance) — 출처·기준연도·신뢰도·근거·기록일 ----
+   근거(evidence)가 없는 출처는 넣지 않는다. 기준연도를 모르면 null(미기재)로 두고 지어내지 않는다. */
+const CONFIDENCE = ['공개데이터', '학교 제공', '공식 문서', '내부 정리', '검색 확인'];
+const provStats = { files: 0, unknownYear: [] };
+function checkProv(f, prov, label) {
+  const at = label ? `provenance.${label}` : 'provenance';
+  if (!prov || typeof prov !== 'object') { err(f, `${at}(출처)가 없습니다 — tools/add-provenance.py 참고`); return; }
+  provStats.files++;
+  if (!prov.source) err(f, `${at}.source(출처)가 비어 있습니다`);
+  if (!CONFIDENCE.includes(prov.confidence)) err(f, `${at}.confidence는 ${CONFIDENCE.join('|')} 중 하나여야 합니다 (현재 "${prov.confidence}")`);
+  if (!prov.evidence) err(f, `${at}.evidence(근거)가 없습니다 — 근거 없는 출처는 넣지 마세요`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(prov.recordedAt || '')) err(f, `${at}.recordedAt은 YYYY-MM-DD 형식이어야 합니다`);
+  if (prov.baseYear === null || prov.baseYear === undefined) provStats.unknownYear.push(`${f}${label ? ' · ' + label : ''}`);
+  else if (!Number.isInteger(prov.baseYear) || prov.baseYear < 2015 || prov.baseYear > 2035) err(f, `${at}.baseYear는 2015~2035 사이 정수 또는 null이어야 합니다 (${prov.baseYear})`);
+}
+const achYears = {};      // 학업성취 기준연도 → 학교들 (연도 혼재 검사)
+/* 과목명 표기 흔들림 검사 — 공백·로마숫자·가운뎃점 차이만 있는 서로 다른 표기를 찾는다(판정은 정확 일치라 표기가 다르면 매칭이 안 됨) */
+const subjectSpellings = new Map();   // 정규화 키 → Set(원래 표기)
+const normSub = s => String(s).replace(/\s+/g, '').replace(/Ⅰ/g, 'I').replace(/Ⅱ/g, 'II').replace(/Ⅲ/g, 'III').replace(/[·ㆍ・]/g, '·');
+const noteSub = (name, where) => { if (!name) return; const k = normSub(name); if (!subjectSpellings.has(k)) subjectSpellings.set(k, new Map()); const m = subjectSpellings.get(k); if (!m.has(name)) m.set(name, where); };
+
 /* ---- regions.json ---- */
 const regions = readJSON('regions.json');
 const schoolPaths = [];
@@ -51,6 +72,11 @@ for (const entry of schoolPaths) {
   if (seenIds.has(doc.schoolId)) err(f, `schoolId가 중복됩니다: ${doc.schoolId}`);
   seenIds.add(doc.schoolId);
   if (!doc.name) err(f, 'name이 없습니다');
+  const pv = doc.provenance || {};
+  checkProv(f, pv.curriculum, 'curriculum');
+  checkProv(f, pv.achievement, 'achievement');
+  if (pv.achievement && pv.achievement.baseYear) (achYears[pv.achievement.baseYear] = achYears[pv.achievement.baseYear] || []).push(doc.name);
+  (doc.tracks || []).forEach(t => (t.phases || []).forEach(p => (p.options || []).forEach(o => noteSub(o.subject, f))));
   if (!Array.isArray(doc.tracks) || !doc.tracks.length) { err(f, 'tracks(개설 과정)가 비어 있습니다'); continue; }
 
   doc.tracks.forEach(t => {
@@ -197,10 +223,24 @@ if (pidx) {
   });
 }
 
+/* ---- PRO 1.3: 파일 단위 출처 ---- */
+[['regions.json', regions], ['reference-groups.json', ref], ['research/subjects.json', res], ['majors/index.json', midx], ['programs/index.json', pidx],
+ ['snu-analysis.json', readJSON('snu-analysis.json')], ['subject-map-2015.json', readJSON('subject-map-2015.json')]]
+  .forEach(([f, d]) => { if (d) checkProv(f, d.provenance); });
+if (pidx) (pidx.programs || []).forEach(p => { const d = readJSON(p.path); if (d) [...(d.coreSubjects || []), ...(d.recommendedSubjects || [])].forEach(x => String(x).split(/\s*(?:또는|\/)\s*/).forEach(n => noteSub(n.replace(/\(.*?\)/g, '').trim(), p.path))); });
+
+/* 연도 혼재 — 학교끼리 다른 해의 학업성취를 나란히 비교하면 오해가 생긴다 */
+const yrs = Object.keys(achYears);
+if (yrs.length > 1) warn('schools/*', `학업성취 기준연도가 섞여 있습니다 — ${yrs.map(y => `${y}학년도 ${achYears[y].length}곳`).join(', ')}. 학교 비교 화면에 연도를 함께 보여야 합니다`);
+/* 과목명 표기 흔들림 */
+for (const [, m] of subjectSpellings) if (m.size > 1)
+  warn('과목명', `같은 과목으로 보이는 표기가 ${m.size}가지입니다 — ${[...m.entries()].map(([n, w]) => `"${n}"(${w})`).join(' / ')}. 판정은 정확한 이름 일치라 서로 매칭되지 않습니다`);
+
 /* ---- 결과 ---- */
 console.log(`\n검사 대상: 학교 ${schoolPaths.length}곳 · 계열 ${midx ? (midx.majors || []).length : 0}개 · 학과 ${pidx ? (pidx.programs || []).length : 0}개 · 탐구과목 ${res && res.subjects ? Object.keys(res.subjects).length : 0}개 · 참조군 ${ref ? (ref.groups || []).length : 0}개\n`);
+console.log(`출처: ${provStats.files}건 기록 · 기준연도 미기재 ${provStats.unknownYear.length}건 (근거가 없어 비워 둔 것 — 오류 아님)`);
 warns.forEach(w => console.log(w));
 errors.forEach(e => console.log(e));
 if (!errors.length && !warns.length) console.log('✅ 모두 정상입니다.');
-else console.log(`\n오류 ${errors.length}건 / 경고 ${warns.length}건 — 오류는 반드시 고쳐야 하고, 경고는 데이터가 비어 있다는 안내입니다.`);
+else console.log(`\n오류 ${errors.length}건 / 경고 ${warns.length}건 — 오류는 반드시 고쳐야 하고, 경고는 확인이 필요한 안내입니다(빈 데이터·표기 흔들림·연도 혼재).`);
 process.exit(errors.length ? 1 : 0);

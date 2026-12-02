@@ -1,5 +1,12 @@
 {
   "schemaVersion": "4.0",
+  "provenance": {
+    "source": "과목별 탐구 주제·설계 (내부 작성) · 도서·논문은 검색으로 실재 확인한 것만",
+    "baseYear": null,
+    "confidence": "내부 정리",
+    "evidence": "note \"도서·논문은 검색으로 실재 확인된 항목만 수록\"",
+    "recordedAt": "2026-12-02"
+  },
   "note": "도서·논문은 검색으로 실재 확인된 항목만 수록",
   "subjects": {
     "물리학": {
