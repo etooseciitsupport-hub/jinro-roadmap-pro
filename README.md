@@ -3,6 +3,8 @@
 진로설계 보드(jinro-dash v6.0)를 떼어 내 **UI·UX와 DB를 고도화하는 단독 앱**입니다. 247 입시의신과는 별개입니다.
 배포: `https://etooseciitsupport-hub.github.io/jinro-roadmap-pro/` · 계획 `docs/PLAN.md` · 체크리스트 `docs/checklist.md` · 결정 기록 `docs/context-notes.md`
 
+**pro-1.3.1** — 과목명을 교육부 고시 공식 표기로 통일(역사로 탐구하는 현대 세계, 인간과 경제활동).
+
 **pro-1.3.0 — 데이터 품질·출처(P4)**
 - 모든 데이터 파일에 **출처(provenance)**: 출처·기준연도·구분(공개데이터/학교 제공/공식 문서/내부 정리/검색 확인)·근거·기록일. 기준연도는 원본에 적힌 경우만, 모르면 "학년도 미기재".
 - 학교 화면·학업성취·학교 비교·리포트에 기준연도와 구분 표시, 꼬리말 **📚 자료 출처 전체 보기**. 카탈로그 `docs/data-catalog.md`.
