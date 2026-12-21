@@ -31,6 +31,12 @@
       "name": "인문·어문",
       "desc": "국어국문·영문·어문, 사학·철학, 교육",
       "path": "majors/hum.json"
+    },
+    {
+      "majorId": "art",
+      "name": "교육·예체능",
+      "desc": "체육교육·스포츠, 디자인·미술",
+      "path": "majors/art.json"
     }
   ]
 }

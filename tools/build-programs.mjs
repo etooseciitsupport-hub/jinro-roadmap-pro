@@ -47,6 +47,13 @@ if (SRC && fs.existsSync(SRC)) {
 /* ---------- 계열별 공통 자료 (검증된 것만) ----------
    ⚠️ 여기 넣는 도서는 검색으로 실재를 확인한 것만. 확인 안 되면 넣지 않는다. */
 const GROUP_RESOURCES = {
+  /* P5: 강원대 2027 학생부종합 가이드북의 학과 추천도서 중 YES24 상품 페이지로 실재 확인(2026-12-21) */
+  arts: [
+    { kind: '도서', title: '운동화 신은 뇌', author: '존 레이티·에릭 헤이거먼', publisher: '녹색지팡이',
+      find: '교보문고/예스24 검색', why: '운동이 뇌와 학습에 미치는 영향을 연구로 보여 줌 (강원대 체육교육과 추천)' },
+    { kind: '도서', title: '그래픽 디자인 씽킹', author: '엘런 럽튼', publisher: '비즈앤비즈',
+      find: '교보문고/예스24 검색', why: '디자인 아이디어를 찾는 과정을 방법으로 정리 (강원대 디자인 계열 추천)' },
+  ],
   natural: [
     { kind: '도서', title: '코스모스', author: '칼 세이건(홍승수 옮김)', publisher: '사이언스북스',
       find: '교보문고/예스24 검색', why: '자연과학 전반의 탐구 태도를 보여 주는 고전' },
@@ -188,6 +195,8 @@ for (const p of CATALOG) {
     /* ★ 권장 판정의 1순위 — 정확한 과목명 목록 */
     coreSubjects: (SUBJECT_PLAN[p.id] || {}).core || [],
     recommendedSubjects: (SUBJECT_PLAN[p.id] || {}).recommended || [],
+    /* P5: 과목 근거(대학 공개 가이드). 없으면 넣지 않는다 — 기존 학과는 '내부 정리' */
+    ...((SUBJECT_PLAN[p.id] || {}).basis ? { subjectBasis: SUBJECT_PLAN[p.id].basis } : {}),
     /* 목록에 없는 과목을 보조로 잡는 키워드 (교과군 안에서만 적용) */
     recommendKeywords: p.recommendKeywords || [],
     areaMap: p.areaMap || gd.areaMap,
@@ -235,6 +244,7 @@ const MAJOR_SETUP = {
   eng: { groups: ['engineering', 'medical'], focusAreas: ['수학', '과학', '정보', '기술'] },
   nat: { groups: ['natural'], focusAreas: ['수학', '과학', '정보'] },
   soc: { groups: ['social'], focusAreas: ['사회', '국어', '수학', '정보', '영어'] },
+  art: { groups: ['arts'], focusAreas: ['체육', '예술', '국어', '과학', '사회'] },
   hum: { groups: ['humanities'], focusAreas: ['국어', '사회', '영어', '제2외국어', '수학', '예술'] },
 };
 

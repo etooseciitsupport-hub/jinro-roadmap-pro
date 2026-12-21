@@ -80,7 +80,7 @@ TOP = {
     'subject-map-2015.json': P('2015 ↔ 2022 개정 교육과정 과목 대응표 (내부 정리)', None, '내부 정리', 'note 필드'),
     'research/subjects.json': P('과목별 탐구 주제·설계 (내부 작성) · 도서·논문은 검색으로 실재 확인한 것만', None, '내부 정리', 'note "도서·논문은 검색으로 실재 확인된 항목만 수록"'),
     'majors/index.json': P('계열별 권장 과목·탐구 주제 (내부 정리) · 추천 도서는 검색 확인(resources[].verified)', None, '내부 정리', '계열 파일 전체(majors/*.json)에 적용'),
-    'programs/index.json': P('학과별 핵심·권장 과목·탐구 주제 (내부 정리) · 추천 도서는 검색 확인(resources[].verified)', None, '내부 정리', '학과 파일 전체(programs/*.json)에 적용. tools/build-programs.mjs 가 다시 만들어도 유지'),
+    'programs/index.json': P('학과별 핵심·권장 과목·탐구 주제 — 기존 35개 학과는 내부 정리, P5 추가 11개 학과는 대학 공개 가이드(학과 파일 subjectBasis) · 추천 도서는 검색 확인(resources[].verified)', None, '내부 정리', '학과 파일 전체(programs/*.json)에 적용. P5 학과는 subjectBasis 에 대학·문서·쪽. tools/build-programs.mjs 가 다시 만들어도 유지'),
 }
 for rel, prov in TOP.items():
     d = json.load(open(os.path.join(ROOT, rel), encoding='utf8'))

@@ -156,7 +156,9 @@ if (midx) {
     if (!doc) return;
     if (doc.majorId !== m.majorId) err(m.path, `majorId가 index.json(${m.majorId})과 다릅니다`);
     if (!Array.isArray(doc.recommendedSubjects) || !doc.recommendedSubjects.length) err(m.path, 'recommendedSubjects가 비어 있습니다');
-    if (!doc.roadmap || !Object.keys(doc.roadmap).length) warn(m.path, 'roadmap이 비어 있습니다');
+    /* roadmap 은 세부 학과를 고르지 않았을 때만 쓰는 예비 화면 — 학과가 있으면 비어 있어도 된다(학기 배치를 지어내지 않음) */
+    const hasPrograms = ((readJSON('programs/index.json') || {}).programs || []).some(p => p.majorId === m.majorId);
+    if ((!doc.roadmap || !Object.keys(doc.roadmap).length) && !hasPrograms) warn(m.path, 'roadmap이 비어 있습니다');
     if (!Array.isArray(doc.diagnosisKeywords) || !doc.diagnosisKeywords.length) warn(m.path, 'diagnosisKeywords가 비어 있어 생기부 진단의 진로역량 판정이 약해집니다');
   });
 }
@@ -216,6 +218,10 @@ if (pidx) {
     if (total < 8) warn(f, `탐구 주제가 ${total}개뿐입니다. 학생이 보통 8~12과목을 고르므로 12개 이상을 권합니다`);
     (doc.areaMap ? Object.keys(doc.areaMap) : []).forEach(a => {
       if (!pools[a]) warn(f, `areaMap의 "${a}" 영역에 대응하는 topicPools가 없습니다`);
+    });
+    /* P5: 과목 근거 — 있으면 대학·문서·쪽·내용이 모두 있어야 한다 */
+    (doc.subjectBasis || []).forEach((b, i) => {
+      ['univ', 'doc', 'page', 'note'].forEach(k => { if (!b[k]) err(f, `subjectBasis[${i}].${k}가 비어 있습니다`); });
     });
     (doc.resources || []).forEach(rr => {
       if (!rr.title || !rr.author) err(f, `자료 항목에 제목/저자가 빠졌습니다: ${JSON.stringify(rr).slice(0, 60)}`);

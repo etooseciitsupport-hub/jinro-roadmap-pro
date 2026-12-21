@@ -1,10 +1,10 @@
 {
   "schemaVersion": "4.2",
   "provenance": {
-    "source": "학과별 핵심·권장 과목·탐구 주제 (내부 정리) · 추천 도서는 검색 확인(resources[].verified)",
+    "source": "학과별 핵심·권장 과목·탐구 주제 — 기존 35개 학과는 내부 정리, P5 추가 11개 학과는 대학 공개 가이드(학과 파일 subjectBasis) · 추천 도서는 검색 확인(resources[].verified)",
     "baseYear": null,
     "confidence": "내부 정리",
-    "evidence": "학과 파일 전체(programs/*.json)에 적용. tools/build-programs.mjs 가 다시 만들어도 유지",
+    "evidence": "학과 파일 전체(programs/*.json)에 적용. P5 학과는 subjectBasis 에 대학·문서·쪽. tools/build-programs.mjs 가 다시 만들어도 유지",
     "recordedAt": "2026-12-02"
   },
   "programs": [
@@ -61,6 +61,51 @@
       "path": "programs/semiconductor.json",
       "topicCount": 11,
       "ownTopicCount": 0
+    },
+    {
+      "programId": "architecture",
+      "name": "건축학과",
+      "majorId": "eng",
+      "field": "공학계열",
+      "path": "programs/architecture.json",
+      "topicCount": 13,
+      "ownTopicCount": 2
+    },
+    {
+      "programId": "industrial",
+      "name": "산업공학과",
+      "majorId": "eng",
+      "field": "공학계열",
+      "path": "programs/industrial.json",
+      "topicCount": 13,
+      "ownTopicCount": 2
+    },
+    {
+      "programId": "biotech",
+      "name": "생명공학과",
+      "majorId": "eng",
+      "field": "공학계열",
+      "path": "programs/biotech.json",
+      "topicCount": 13,
+      "ownTopicCount": 2
+    },
+    {
+      "programId": "environmental",
+      "name": "환경공학과",
+      "majorId": "eng",
+      "field": "공학계열",
+      "path": "programs/environmental.json",
+      "topicCount": 13,
+      "ownTopicCount": 2
+    },
+    {
+      "programId": "aerospace",
+      "name": "항공우주공학과",
+      "majorId": "eng",
+      "field": "공학계열",
+      "path": "programs/aerospace.json",
+      "topicCount": 13,
+      "ownTopicCount": 2
     },
     {
       "programId": "medicine",
@@ -198,6 +243,24 @@
       "ownTopicCount": 5
     },
     {
+      "programId": "socialwelfare",
+      "name": "사회복지학과",
+      "majorId": "soc",
+      "field": "사회계열",
+      "path": "programs/socialwelfare.json",
+      "topicCount": 14,
+      "ownTopicCount": 2
+    },
+    {
+      "programId": "geography",
+      "name": "지리학과",
+      "majorId": "soc",
+      "field": "사회계열",
+      "path": "programs/geography.json",
+      "topicCount": 14,
+      "ownTopicCount": 2
+    },
+    {
       "programId": "politics",
       "name": "정치외교학과",
       "majorId": "soc",
@@ -286,6 +349,42 @@
       "path": "programs/chinese.json",
       "topicCount": 15,
       "ownTopicCount": 1
+    },
+    {
+      "programId": "french",
+      "name": "불어불문학과",
+      "majorId": "hum",
+      "field": "어문계열",
+      "path": "programs/french.json",
+      "topicCount": 16,
+      "ownTopicCount": 2
+    },
+    {
+      "programId": "japanese",
+      "name": "일어일문·일본학과",
+      "majorId": "hum",
+      "field": "어문계열",
+      "path": "programs/japanese.json",
+      "topicCount": 16,
+      "ownTopicCount": 2
+    },
+    {
+      "programId": "physed",
+      "name": "체육교육과",
+      "majorId": "art",
+      "field": "예체능·사범계열",
+      "path": "programs/physed.json",
+      "topicCount": 10,
+      "ownTopicCount": 2
+    },
+    {
+      "programId": "design",
+      "name": "디자인학과",
+      "majorId": "art",
+      "field": "예체능계열",
+      "path": "programs/design.json",
+      "topicCount": 10,
+      "ownTopicCount": 2
     },
     {
       "programId": "history",

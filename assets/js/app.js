@@ -820,6 +820,7 @@
           ? `핵심 과목 중 <b>${esc(missing.join(', '))}</b> 은(는) 내 학교에 미개설입니다 — 공동교육과정·온라인학교로 이수하거나 개인 심화탐구로 보완하세요.`
           : '핵심 과목이 모두 내 학교에 개설되어 있습니다.');
       host.appendChild(note);
+      host.appendChild(basisNote(S.program));
       return;
     }
 
@@ -1442,6 +1443,18 @@
   const confBadge = pv => `<span class="badge ${pv && pv.confidence === '내부 정리' ? 'none' : 'ok'}">${esc((pv && pv.confidence) || '출처 미기재')}</span>`;
   const provLine = pv => pv ? `${esc(pv.source)} · ${yearBadge(pv)} ${confBadge(pv)}` : '<span class="badge none">출처 미기재</span>';
   const schoolProv = (k) => (S.school && S.school.provenance && S.school.provenance[k]) || null;
+
+  /* P5 · 학과 핵심·권장 과목의 근거(대학 공개 가이드). 근거가 없으면 '내부 정리'라고 밝힌다 */
+  function basisNote(prog) {
+    const b = (prog && prog.subjectBasis) || [];
+    const p = el('p', { class: 'note basis', style: 'grid-column:1/-1;margin-top:4px' });
+    p.innerHTML = b.length
+      ? '과목 근거(대학 공개 가이드): ' + b.map(x => (x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.univ)}</a>` : `<b>${esc(x.univ)}</b>`) +
+          ` <span title="${esc(x.doc + ' · ' + x.page)}">— ${esc(x.note)}</span>`).join(' · ') +
+        '<br><span class="badge none">대학마다 기준이 다릅니다</span> 지원할 대학의 안내를 꼭 함께 확인하세요.'
+      : '과목 근거: <span class="badge none">내부 정리</span> 대학 공개 가이드와 대조하지 않은 목록입니다.';
+    return p;
+  }
 
   function showDesignPane(pane) {
     $('#panePick').hidden = pane !== 'pick';
@@ -2524,7 +2537,7 @@
 
     /* 3. 계열 방향 */
     r.appendChild(el('h2', { text: '3. 희망 계열·학과와 이수 방향' }));
-    if (S.program) r.appendChild(el('p', { html: `<b>세부 학과</b> ${esc(S.program.name)} — ${esc(S.program.entryNote || '')}` }));
+    if (S.program) { r.appendChild(el('p', { html: `<b>세부 학과</b> ${esc(S.program.name)} — ${esc(S.program.entryNote || '')}` })); r.appendChild(basisNote(S.program)); }
     if (!major) r.appendChild(el('p', { text: '계열이 선택되지 않았습니다.' }));
     else {
       r.appendChild(el('p', { html: `<b>${esc(major.name)}</b> — ${esc(major.desc || '')}` }));
