@@ -365,12 +365,15 @@
   }
 
   /* 학교 JSON에서 18개교와 같은 정의로 지표를 뽑는다 */
-  function schoolProfile(sc) {
+  /* cohort: 입학연도별 표가 있는 학교는 지금 학생의 입학연도 표만 센다 (두 해를 합치면 과목 수가 부풀려진다) */
+  function schoolProfile(sc, cohort) {
     const names = new Set(), explore = new Set(), cats = {};
-    (sc.tracks || []).forEach(t => (t.phases || []).forEach(ph => {
-      if (ph.grade === 1) return;
-      (ph.options || []).forEach(o => { names.add(o.subject); cats[o.subject] = o.category; if (/^(과학|사회|제2외국어|한문)/.test(o.area || '')) explore.add(o.subject); });
-    }));
+    const add = o => { names.add(o.subject); cats[o.subject] = o.category; if (/^(과학|사회|제2외국어|한문)/.test(o.area || '')) explore.add(o.subject); };
+    (sc.tracks || []).filter(t => !cohort || t.cohort === cohort).forEach(t => {
+      (t.phases || []).forEach(ph => { if (ph.grade !== 1) (ph.options || []).forEach(add); });
+      /* 모두가 듣는 지정 과목도 개설 과목이다 */
+      Object.entries((t.creditPlan && t.creditPlan.byGrade) || {}).forEach(([g, a]) => { if (Number(g) !== 1) (a || []).forEach(add); });
+    });
     (sc.professionalSubjects || []).forEach(p => names.add(p.name));
     const N = new Set([...names].map(nz));
     const pro = [...new Set([...names].filter(x => RX_DEEP.test(x) && !/탐구실험/.test(x)).concat((sc.professionalSubjects || []).map(p => p.name)))];
@@ -396,7 +399,7 @@
 
   function diagnose(S) {
     const D = V.data, sc = S.school; if (!sc || !D) return null;
-    const me = schoolProfile(sc);
+    const me = schoolProfile(sc, S.track && S.track.cohort);
     /* 비교 기준: 같은 유형 9개교 (자사고군은 자공고 포함 — 제공 자료의 분류를 따름) */
     const isIlban = /일반고/.test(me.type) && !/자율형/.test(me.type);
     const jigyunOK = !/자율형사립|자사고|특목|외국어|국제|과학|영재/.test(me.type);
@@ -452,7 +455,10 @@
     add({ owner: '학교', item: '성적 분포 구조', eval: '학업역량 (주어진 여건에서의 성취)', level: gl, value: me.g2A != null ? `A ${me.g2A}% · 평균 ${me.g2Avg}` : null,
       bench: `18개교 2학년 A비율 중앙값 ${B.g2A.med}% · ${peerLbl} 평균 중앙값 ${B.g2Avg.med}점`, why: gw, fix: gf });
     /* 전형 통로 */
-    add(jigyunOK
+    add(/^자율고\(사립\)/.test(me.type)
+      ? { owner: '학교', item: '전형 통로', eval: '전형 구조', level: 'none', value: '확인 필요', bench: '자사고는 2028부터 지역균형 지원 불가(발표 기준)',
+          why: '자료에 자사고인지 적혀 있지 않아 지역균형 지원 가능 여부를 판단하지 않았습니다.', fix: ['학교에 자사고(자율형사립고) 여부를 먼저 확인', '확인 전에는 일반전형 기준(서류 100%, 2배수)으로 설계'] }
+      : jigyunOK
       ? { owner: '학교', item: '전형 통로', eval: '전형 구조', level: 'good', value: '지역균형 가능', bench: '2027 추천 2명 → 2028 3명·수능최저 폐지(발표 기준)',
           why: '지역균형(학교당 최대 2명 합격)이 수시의 바닥을 받칩니다. 일반고 9개교는 수시 5~12명 중 약 2명이 지균, 나머지가 일반전형으로 추정됩니다.', fix: ['교내 추천 기준(학업·학생부 충실도)을 조기에 확인', '추천권 밖이라면 일반전형 기준(서류 100%, 2배수)으로 설계'] }
       : { owner: '학교', item: '전형 통로', eval: '전형 구조', level: 'warn', value: '2028 지역균형 불가', bench: '자사고·외고·국제고·과학고·영재학교는 2028부터 지역균형 지원 불가(발표 기준)',

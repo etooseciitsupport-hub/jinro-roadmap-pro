@@ -7,7 +7,7 @@
     "evidence": "updatedAt 필드. 학교 데이터 자체의 출처는 각 학교 파일 provenance",
     "recordedAt": "2026-12-02"
   },
-  "updatedAt": "2026-11",
+  "updatedAt": "2026-12",
   "sido": [
     {
       "name": "서울특별시",
@@ -43,6 +43,13 @@
               "name": "단국대사대부고",
               "type": "일반고",
               "path": "schools/seoul/gangnam/seoul-gangnam-dankook.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangnam-7010186",
+              "name": "서울세종고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangnam/seoul-gangnam-7010186.json",
               "hasAchievement": true
             },
             {
@@ -118,14 +125,852 @@
           ]
         },
         {
+          "name": "강동구",
+          "dir": "gangdong",
+          "schools": [
+            {
+              "schoolId": "seoul-gangdong-7010117",
+              "name": "강동고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangdong/seoul-gangdong-7010117.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangdong-7010958",
+              "name": "강일고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangdong/seoul-gangdong-7010958.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangdong-7010131",
+              "name": "광문고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangdong/seoul-gangdong-7010131.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangdong-7010154",
+              "name": "동북고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangdong/seoul-gangdong-7010154.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangdong-7010076",
+              "name": "둔촌고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangdong/seoul-gangdong-7010076.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangdong-7010170",
+              "name": "배재고등학교",
+              "type": "자율고(사립)",
+              "path": "schools/seoul/gangdong/seoul-gangdong-7010170.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangdong-7010181",
+              "name": "상일여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangdong/seoul-gangdong-7010181.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangdong-7010984",
+              "name": "선사고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangdong/seoul-gangdong-7010984.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangdong-7011179",
+              "name": "성덕고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangdong/seoul-gangdong-7011179.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "강북구",
+          "dir": "gangbuk",
+          "schools": [
+            {
+              "schoolId": "seoul-gangbuk-7010206",
+              "name": "신일고등학교",
+              "type": "자율고(사립)",
+              "path": "schools/seoul/gangbuk/seoul-gangbuk-7010206.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "강서구",
+          "dir": "gangseo",
+          "schools": [
+            {
+              "schoolId": "seoul-gangseo-7010122",
+              "name": "경복여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangseo/seoul-gangseo-7010122.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangseo-7010064",
+              "name": "공항고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangseo/seoul-gangseo-7010064.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangseo-7010158",
+              "name": "명덕고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangseo/seoul-gangseo-7010158.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangseo-7010885",
+              "name": "수명고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangseo/seoul-gangseo-7010885.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gangseo-7010251",
+              "name": "한광고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gangseo/seoul-gangseo-7010251.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "관악구",
+          "dir": "gwanak",
+          "schools": [
+            {
+              "schoolId": "seoul-gwanak-7010136",
+              "name": "남강고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gwanak/seoul-gwanak-7010136.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gwanak-7010167",
+              "name": "미림여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gwanak/seoul-gwanak-7010167.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gwanak-7010697",
+              "name": "서울문영여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gwanak/seoul-gwanak-7010697.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gwanak-7010194",
+              "name": "성보고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gwanak/seoul-gwanak-7010194.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gwanak-7010092",
+              "name": "신림고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gwanak/seoul-gwanak-7010092.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
           "name": "광진구",
           "dir": "gwangjin",
           "schools": [
+            {
+              "schoolId": "seoul-gwangjin-7010119",
+              "name": "건국대학교사범대학부속고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gwangjin/seoul-gwangjin-7010119.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-gwangjin-7010066",
+              "name": "광남고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/gwangjin/seoul-gwangjin-7010066.json",
+              "hasAchievement": true
+            },
             {
               "schoolId": "seoul-gwangjin-daewon",
               "name": "대원외국어고등학교",
               "type": "특목고(외국어고)",
               "path": "schools/seoul/gwangjin/seoul-gwangjin-daewon.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "구로구",
+          "dir": "guro",
+          "schools": [
+            {
+              "schoolId": "seoul-guro-7010063",
+              "name": "고척고등학교",
+              "type": "자율형공립고",
+              "path": "schools/seoul/guro/seoul-guro-7010063.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-guro-7010069",
+              "name": "구일고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/guro/seoul-guro-7010069.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "금천구",
+          "dir": "geumcheon",
+          "schools": [
+            {
+              "schoolId": "seoul-geumcheon-7010072",
+              "name": "금천고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/geumcheon/seoul-geumcheon-7010072.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-geumcheon-7010560",
+              "name": "독산고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/geumcheon/seoul-geumcheon-7010560.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-geumcheon-7010156",
+              "name": "동일여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/geumcheon/seoul-geumcheon-7010156.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-geumcheon-7010166",
+              "name": "문일고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/geumcheon/seoul-geumcheon-7010166.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "노원구",
+          "dir": "nowon",
+          "schools": [
+            {
+              "schoolId": "seoul-nowon-7010147",
+              "name": "대진여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/nowon/seoul-nowon-7010147.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-nowon-7010593",
+              "name": "상명고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/nowon/seoul-nowon-7010593.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-nowon-7010182",
+              "name": "서라벌고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/nowon/seoul-nowon-7010182.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-nowon-7010215",
+              "name": "영신여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/nowon/seoul-nowon-7010215.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-nowon-7010247",
+              "name": "청원고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/nowon/seoul-nowon-7010247.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-nowon-7010552",
+              "name": "청원여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/nowon/seoul-nowon-7010552.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-nowon-7010252",
+              "name": "한국삼육고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/nowon/seoul-nowon-7010252.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "도봉구",
+          "dir": "dobong",
+          "schools": [
+            {
+              "schoolId": "seoul-dobong-7010237",
+              "name": "정의여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/dobong/seoul-dobong-7010237.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-dobong-7010562",
+              "name": "창동고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/dobong/seoul-dobong-7010562.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "동대문구",
+          "dir": "dongdaemun",
+          "schools": [
+            {
+              "schoolId": "seoul-dongdaemun-7010127",
+              "name": "경희여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/dongdaemun/seoul-dongdaemun-7010127.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-dongdaemun-7010113",
+              "name": "청량고등학교",
+              "type": "자율형공립고",
+              "path": "schools/seoul/dongdaemun/seoul-dongdaemun-7010113.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-dongdaemun-7010267",
+              "name": "휘경여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/dongdaemun/seoul-dongdaemun-7010267.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "동작구",
+          "dir": "dongjak",
+          "schools": [
+            {
+              "schoolId": "seoul-dongjak-7010075",
+              "name": "동작고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/dongjak/seoul-dongjak-7010075.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-dongjak-7010193",
+              "name": "성남고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/dongjak/seoul-dongjak-7010193.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-dongjak-7010090",
+              "name": "수도여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/dongjak/seoul-dongjak-7010090.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-dongjak-7010098",
+              "name": "영등포고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/dongjak/seoul-dongjak-7010098.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "마포구",
+          "dir": "mapo",
+          "schools": [
+            {
+              "schoolId": "seoul-mapo-7010806",
+              "name": "상암고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/mapo/seoul-mapo-7010806.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-mapo-7010085",
+              "name": "서울여자고등학교",
+              "type": "자율형공립고",
+              "path": "schools/seoul/mapo/seoul-mapo-7010085.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-mapo-7010202",
+              "name": "숭문고등학교",
+              "type": "자율고(사립)",
+              "path": "schools/seoul/mapo/seoul-mapo-7010202.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "서대문구",
+          "dir": "seodaemun",
+          "schools": [
+            {
+              "schoolId": "seoul-seodaemun-7011169",
+              "name": "가재울고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seodaemun/seoul-seodaemun-7011169.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-seodaemun-7010163",
+              "name": "명지고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seodaemun/seoul-seodaemun-7010163.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "서초구",
+          "dir": "seocho",
+          "schools": [
+            {
+              "schoolId": "seoul-seocho-7010152",
+              "name": "동덕여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seocho/seoul-seocho-7010152.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-seocho-7010179",
+              "name": "상문고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seocho/seoul-seocho-7010179.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-seocho-7010083",
+              "name": "서울고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seocho/seoul-seocho-7010083.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-seocho-7010087",
+              "name": "서초고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seocho/seoul-seocho-7010087.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-seocho-7010197",
+              "name": "세화고등학교",
+              "type": "자율고(사립)",
+              "path": "schools/seoul/seocho/seoul-seocho-7010197.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-seocho-7010094",
+              "name": "양재고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seocho/seoul-seocho-7010094.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "성동구",
+          "dir": "seongdong",
+          "schools": [
+            {
+              "schoolId": "seoul-seongdong-7010698",
+              "name": "경일고등학교",
+              "type": "자율형공립고",
+              "path": "schools/seoul/seongdong/seoul-seongdong-7010698.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-seongdong-7011319",
+              "name": "금호고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seongdong/seoul-seongdong-7011319.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-seongdong-7010079",
+              "name": "무학여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seongdong/seoul-seongdong-7010079.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-seongdong-7010886",
+              "name": "성수고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seongdong/seoul-seongdong-7010886.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "성북구",
+          "dir": "seongbuk",
+          "schools": [
+            {
+              "schoolId": "seoul-seongbuk-7010195",
+              "name": "성신여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/seongbuk/seoul-seongbuk-7010195.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "송파구",
+          "dir": "songpa",
+          "schools": [
+            {
+              "schoolId": "seoul-songpa-7010057",
+              "name": "가락고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/songpa/seoul-songpa-7010057.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-songpa-7010808",
+              "name": "덕수고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/songpa/seoul-songpa-7010808.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-songpa-7010701",
+              "name": "문정고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/songpa/seoul-songpa-7010701.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-songpa-7010168",
+              "name": "배명고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/songpa/seoul-songpa-7010168.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-songpa-7010813",
+              "name": "보인고등학교",
+              "type": "자율고(사립)",
+              "path": "schools/seoul/songpa/seoul-songpa-7010813.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-songpa-7010712",
+              "name": "영동일고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/songpa/seoul-songpa-7010712.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-songpa-7010217",
+              "name": "영파여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/songpa/seoul-songpa-7010217.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-songpa-7010101",
+              "name": "오금고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/songpa/seoul-songpa-7010101.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-songpa-7010106",
+              "name": "잠신고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/songpa/seoul-songpa-7010106.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-songpa-7010107",
+              "name": "잠실고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/songpa/seoul-songpa-7010107.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "양천구",
+          "dir": "yangcheon",
+          "schools": [
+            {
+              "schoolId": "seoul-yangcheon-7010135",
+              "name": "광영여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yangcheon/seoul-yangcheon-7010135.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yangcheon-7010071",
+              "name": "금옥여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yangcheon/seoul-yangcheon-7010071.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yangcheon-7010744",
+              "name": "목동고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yangcheon/seoul-yangcheon-7010744.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yangcheon-7010172",
+              "name": "백암고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yangcheon/seoul-yangcheon-7010172.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yangcheon-7010093",
+              "name": "신목고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yangcheon/seoul-yangcheon-7010093.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yangcheon-7010765",
+              "name": "신서고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yangcheon/seoul-yangcheon-7010765.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "영등포구",
+          "dir": "yeongdeungpo",
+          "schools": [
+            {
+              "schoolId": "seoul-yeongdeungpo-7010074",
+              "name": "대영고등학교",
+              "type": "자율형공립고",
+              "path": "schools/seoul/yeongdeungpo/seoul-yeongdeungpo-7010074.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yeongdeungpo-7010734",
+              "name": "선유고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yeongdeungpo/seoul-yeongdeungpo-7010734.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yeongdeungpo-7010096",
+              "name": "여의도고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yeongdeungpo/seoul-yeongdeungpo-7010096.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yeongdeungpo-7010234",
+              "name": "장훈고등학교",
+              "type": "자율고(사립)",
+              "path": "schools/seoul/yeongdeungpo/seoul-yeongdeungpo-7010234.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "용산구",
+          "dir": "yongsan",
+          "schools": [
+            {
+              "schoolId": "seoul-yongsan-7010169",
+              "name": "배문고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yongsan/seoul-yongsan-7010169.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yongsan-7010196",
+              "name": "성심여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yongsan/seoul-yongsan-7010196.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yongsan-7010205",
+              "name": "신광여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yongsan/seoul-yongsan-7010205.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yongsan-7010103",
+              "name": "용산고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/yongsan/seoul-yongsan-7010103.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-yongsan-7010108",
+              "name": "중경고등학교",
+              "type": "자율형공립고",
+              "path": "schools/seoul/yongsan/seoul-yongsan-7010108.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "은평구",
+          "dir": "eunpyeong",
+          "schools": [
+            {
+              "schoolId": "seoul-eunpyeong-7010139",
+              "name": "대성고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/eunpyeong/seoul-eunpyeong-7010139.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-eunpyeong-7010203",
+              "name": "숭실고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/eunpyeong/seoul-eunpyeong-7010203.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-eunpyeong-7010882",
+              "name": "은평고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/eunpyeong/seoul-eunpyeong-7010882.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-eunpyeong-7010883",
+              "name": "진관고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/eunpyeong/seoul-eunpyeong-7010883.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "종로구",
+          "dir": "jongno",
+          "schools": [
+            {
+              "schoolId": "seoul-jongno-7010062",
+              "name": "경복고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/jongno/seoul-jongno-7010062.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-jongno-7010140",
+              "name": "대신고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/jongno/seoul-jongno-7010140.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-jongno-7010148",
+              "name": "덕성여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/jongno/seoul-jongno-7010148.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-jongno-7010155",
+              "name": "동성고등학교",
+              "type": "자율고(사립)",
+              "path": "schools/seoul/jongno/seoul-jongno-7010155.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "중구",
+          "dir": "jung",
+          "schools": [
+            {
+              "schoolId": "seoul-jung-7010089",
+              "name": "성동고등학교",
+              "type": "자율형공립고",
+              "path": "schools/seoul/jung/seoul-jung-7010089.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-jung-7010227",
+              "name": "이화여자고등학교",
+              "type": "자율고(사립)",
+              "path": "schools/seoul/jung/seoul-jung-7010227.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-jung-7010266",
+              "name": "환일고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/jung/seoul-jung-7010266.json",
+              "hasAchievement": true
+            }
+          ]
+        },
+        {
+          "name": "중랑구",
+          "dir": "jungnang",
+          "schools": [
+            {
+              "schoolId": "seoul-jungnang-7010077",
+              "name": "면목고등학교",
+              "type": "자율형공립고",
+              "path": "schools/seoul/jungnang/seoul-jungnang-7010077.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-jungnang-7010702",
+              "name": "신현고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/jungnang/seoul-jungnang-7010702.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-jungnang-7010114",
+              "name": "태릉고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/jungnang/seoul-jungnang-7010114.json",
+              "hasAchievement": true
+            },
+            {
+              "schoolId": "seoul-jungnang-7010262",
+              "name": "혜원여자고등학교",
+              "type": "일반고",
+              "path": "schools/seoul/jungnang/seoul-jungnang-7010262.json",
               "hasAchievement": true
             }
           ]

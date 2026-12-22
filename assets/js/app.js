@@ -248,6 +248,23 @@
     };
   }
 
+  /* 같은 학교라도 입학연도마다 편제가 다르다. 지금 1학년(2학년부터 설계)은 가장 최근 입학생 표,
+     지금 2학년(3학년만 설계)은 그 한 해 전 입학생 표를 쓴다. 해당 표가 없으면 있는 표를 쓰고 화면에 알린다. */
+  function tracksFor(doc, grade) {
+    const all = (doc && doc.tracks) || [], years = all.map(t => t.cohort).filter(Boolean);
+    if (!years.length) return all;
+    const want = Math.max(...years) - (grade === 3 && years.length ? 1 : 0);
+    const hit = all.filter(t => t.cohort === want);
+    return hit.length ? hit : all.filter(t => t.cohort === Math.max(...years));
+  }
+  /* 지금 2학년인데 그 입학연도 표가 없어 다른 연도 표를 보여 주는 경우 */
+  const cohortGap = () => S.track && S.track.cohort && S.profile && S.profile.entryGrade === 3 && S.track.cohort === Math.max(...S.school.tracks.map(t => t.cohort || 0));
+  /* 학점배당표 — 입학연도별로 따로 있으면 그 표, 없으면 학교 공통 표 */
+  const planOf = track => (track && track.creditPlan) || (S.school && S.school.creditPlan) || null;
+  /* 모두가 듣는 학교 지정 과목 (과정에 딸린 배당표가 있을 때만 안다) */
+  const fixedSubjects = grade => Object.entries((S.track && S.track.creditPlan && S.track.creditPlan.byGrade) || {})
+    .filter(([g]) => !grade || Number(g) === grade).flatMap(([, a]) => a || []);
+
   function applyEntry(g) {
     if (!g) return;
     S.entryGrade = g;
@@ -352,7 +369,7 @@
     const seg = $('#trackSeg'); seg.innerHTML = '';
     const tracks = S.school.tracks || [];
     if (!tracks.length) { seg.appendChild(el('span', { class: 'note', text: '개설 과정 정보가 없습니다.' })); S.track = null; renderCurriculum(); return; }
-    S.track = tracks.find(t => t.trackId === (wantTrack || (S.profile && S.profile.trackId))) || tracks[0];
+    S.track = tracks.find(t => t.trackId === (wantTrack || (S.profile && S.profile.trackId))) || tracksFor(S.school, S.profile && S.profile.entryGrade)[0] || tracks[0];
     tracks.forEach(t => {
       const b = el('button', { type: 'button', text: t.label, class: t === S.track ? 'on' : '' });
       b.onclick = () => {
@@ -410,7 +427,7 @@
   /* ---------- 학점배당표 편제 (공통과목 포함 전체 · 프로토타입에서 가져온 장점) ---------- */
   function renderCreditPlan() {
     const host = $('#creditPlan'); host.innerHTML = '';
-    let cp = S.school && S.school.creditPlan;
+    let cp = planOf(S.track);
     /* 교육과정이 두 벌인 학교(2022·2015)는 지금 고른 과정에 맞는 배당표를 보여 준다 */
     if (cp && cp.alt && S.track && S.track.curriculum && S.track.curriculum !== '2022') {
       cp = { ...cp, source: cp.alt.source || cp.source, byGrade: cp.alt.byGrade, note: cp.alt.label };
@@ -811,7 +828,7 @@
       let any = false;
       phases.forEach(p => {
         const t = el('div', { class: 'term' });
-        t.appendChild(el('h4', { text: (p.grade ? p.grade + '학년' : p.label) + (p.requiredPickCount ? ` · 택${p.requiredPickCount}` : '') }));
+        t.appendChild(el('h4', { text: (p.grade && phases.filter(x => x.grade === p.grade).length === 1 ? p.grade + '학년' : p.label.replace(/ \(택.*\)$/, '')) + (p.requiredPickCount ? ` · 택${p.requiredPickCount}` : '') }));
         const cs = (p.options || []).filter(o => hasSub(core, o.subject));
         const rs = (p.options || []).filter(o => !hasSub(core, o.subject) && hasSub(rec, o.subject));
         cs.forEach(o => { any = true; t.appendChild(el('span', { class: 'pill rec', style: 'border-color:var(--warn);color:var(--warn);font-weight:700', text: '★ ' + o.subject })); });
@@ -883,13 +900,14 @@
   }
   /* 아직 확보되지 않은 권장 과목 */
   function missingRec() {
-    const have = keySet([...S.selected, ...S.taken]);
+    const have = keySet([...S.selected, ...S.taken, ...fixedSubjects().map(x => x.subject)]);
     return wantedSubjects().filter(t => !hasSub(have, t));
   }
   /* 학교에 개설되어 있는 권장 과목만 (미개설은 학생 책임이 아니다) */
   function offeredSet() {
     const set = new Set();
     ((S.track && S.track.phases) || []).forEach(p => (p.options || []).forEach(o => subKeys(o.subject).forEach(k => set.add(k))));
+    fixedSubjects().forEach(x => subKeys(x.subject).forEach(k => set.add(k)));
     return set;
   }
   /* ---------- 설계 컨텍스트 ----------
@@ -907,7 +925,7 @@
     let a = null;
     ((S.school && S.school.tracks) || []).forEach(t => (t.phases || []).forEach(p =>
       (p.options || []).forEach(o => { if (o.subject === subject && !a) a = o.area; })));
-    if (!a) ((S.school && S.school.creditPlan && Object.values(S.school.creditPlan.byGrade || {})) || [])
+    if (!a) Object.values((planOf(S.track) || {}).byGrade || {})
       .flat().forEach(x => { if (x.subject === subject && !a) a = x.area; });
     areaCache.set(subject, a);
     return a;
@@ -1015,7 +1033,8 @@
     const { design } = phasesInScope();
     let over = 0;
     design.forEach(p => {
-      const opts = (p.options || []).filter(o => isRecommended(o.subject));
+      /* 이미 다른 학기·학년 칸에서 골랐거나 2학년 때 들은 과목은 두 번 담지 않는다 */
+      const opts = (p.options || []).filter(o => isRecommended(o.subject) && !S.taken.has(o.subject) && !S.selected.has(o.subject));
       /* 우선순위: ① 학과 핵심 과목 ② 권장 과목 ③ 나머지 */
       const rank = o => {
         const l = recLevel(o.subject);
@@ -1024,7 +1043,7 @@
       opts.sort((a, b) => rank(a) - rank(b));
       /* ★ 학기별 택N 상한을 넘겨 고르지 않는다 — 실제로 선택할 수 없는 조합을 만들지 않기 위함 */
       const cap = p.requiredPickCount || opts.length;
-      const already = (p.options || []).filter(o => S.selected.has(o.subject)).length;
+      const already = (phasePicks(design).get(p) || []).length;
       const room = Math.max(0, cap - already);
       if (opts.length > room) over += opts.length - room;
       opts.slice(0, room).forEach(o => S.selected.add(o.subject));
@@ -1096,9 +1115,10 @@
 
     /* 설계 대상 학기 풀 — 진로 관련 교과군 과목을 먼저, 그 외는 접어서 보여 준다.
        ★ 사회계열 학생 화면에 물리학·고급 물리학이 잔뜩 깔려 있으면 설계가 이과로 보인다. */
+    const picks = phasePicks(design);
     design.forEach(p => {
       const g = el('div', { class: 'pool-group' });
-      const picked = (p.options || []).filter(o => S.selected.has(o.subject)).length;
+      const picked = (picks.get(p) || []).length;
       const rule = p.requiredPickCount ? `${picked} / ${p.requiredPickCount}과목 선택` : `${picked}과목 선택`;
       g.appendChild(el('div', { class: 'gh', html: `<span>${esc(p.label)}</span><span class="rule">${esc(rule)}</span>` }));
 
@@ -1240,7 +1260,7 @@
 
     /* 권장 일치도 — 내 학교에 개설된 권장 과목만 분모로 삼는다 */
     const offered = offeredSet();
-    const have = keySet([...S.selected, ...S.taken]);
+    const have = keySet([...S.selected, ...S.taken, ...fixedSubjects().map(x => x.subject)]);
     const wanted = wantedSubjects().filter(t => hasSub(offered, t));
     const hit = wanted.filter(t => hasSub(have, t));
     const coreList = (S.program && S.program.coreSubjects || []).filter(t => hasSub(offered, t));
@@ -1289,6 +1309,7 @@
       ul.appendChild(el('li', { html: `<b>아직 비어 있는 권장 과목:</b> ${esc(missing.slice(0, 10).join(', '))}${missing.length > 10 ? ' 외' : ''}` }));
       const offered = new Set();
       (S.track.phases || []).forEach(p => (p.options || []).forEach(o => offered.add(o.subject)));
+      fixedSubjects().forEach(x => offered.add(x.subject));
       const notOffered = missing.filter(mm => ![...offered].some(o => o.includes(mm) || mm.includes(o)));
       if (notOffered.length) ul.appendChild(el('li', { html: `이 중 <b>학교에 미개설</b>: ${esc(notOffered.slice(0, 8).join(', '))} — 미개설은 감점 요인이 아닙니다. 동아리·개인 심화탐구·외부 프로그램으로 대체 근거를 만드는 편이 평가에서 유리합니다.` }));
     }
@@ -1484,11 +1505,22 @@
     window.scrollTo(0, 0);
   }
   /* 이번에 골라야 하는 과목 수와 고른 수 */
+  /* 고른 과목을 칸(학년·학기 묶음)에 하나씩 나눈다. 같은 과목이 2·3학년에 모두 열려 있어도
+     한 번만 듣는 것이므로 한 칸에서만 센다 — 자리가 남은 앞 학년 칸이 먼저다 */
+  function phasePicks(design) {
+    const m = new Map(design.map(ph => [ph, []]));
+    const at = s => design.filter(ph => (ph.options || []).some(o => o.subject === s));
+    const list = [...S.selected].map(s => [s, at(s)]).filter(x => x[1].length);
+    list.filter(x => x[1].length === 1).forEach(([s, a]) => m.get(a[0]).push(s));
+    list.filter(x => x[1].length > 1).forEach(([s, a]) => m.get(a.find(ph => !ph.requiredPickCount || m.get(ph).length < ph.requiredPickCount) || a[0]).push(s));
+    m.forEach((v, ph) => { const o = (ph.options || []).map(x => x.subject); v.sort((x, y) => o.indexOf(x) - o.indexOf(y)); });
+    return m;
+  }
   function pickCounts() {
-    const { design } = phasesInScope();
+    const { design } = phasesInScope(), m = phasePicks(design);
     return {
       need: design.reduce((n, ph) => n + (ph.requiredPickCount || 0), 0),
-      picked: design.reduce((n, ph) => n + (ph.options || []).filter(o => S.selected.has(o.subject)).length, 0),
+      picked: [...m.values()].reduce((n, a) => n + a.length, 0),
     };
   }
   /* 과목의 편제표 정보(교과·구분·학점)와 홈에서 쓰는 교과 묶음 */
@@ -1501,7 +1533,7 @@
     return ['국어', '수학', '영어', '사회', '과학'].find(k => a.includes(k)) || (/역사|도덕|윤리/.test(a) ? '사회' : /외국어|한문/.test(a) ? '제2외국어' : /체육|예술|음악|미술/.test(a) ? '예체능' : /정보|기술|가정/.test(a) ? '정보' : '기타');
   }
   const openInq = new Set();   // 펼쳐 둔 탐구 카드
-  let homeCol = 0;
+  let homeCol = -1;   // -1 = 아직 안 고름 → 이번에 짜는 학년(들은 과목 칸 말고)부터 보여 준다
   function renderHome() {
     const p = S.profile || {}, grid = $('#homeGrid'), tabs = $('#homeTabs');
     grid.innerHTML = ''; tabs.innerHTML = '';
@@ -1547,11 +1579,17 @@
       `<p class="note">공동교육과정이나 온라인학교에서 들을 수 있는지 학교에 물어보세요. 듣기로 했다면 [과목] 화면 아래에서 직접 추가할 수 있습니다.</p>` : '';
 
     const cols = [];
-    taken.forEach(ph => cols.push({ ph, label: ph.label, items: [...S.taken], done: true }));
-    design.forEach(ph => cols.push({ ph, label: ph.label, items: (ph.options || []).filter(o => S.selected.has(o.subject)).map(o => o.subject) }));
+    if (taken.length) cols.push({ ph: { ...taken[0], label: taken.length > 1 ? '2학년' : taken[0].label }, label: taken[0].label, items: [...S.taken], done: true });
+    /* 학기별로 나뉜 편제는 같은 학년을 한 칸에 모으고, 안에서 학기 묶음별로 나눠 보여 준다 */
+    const hp = phasePicks(design), bySem = design.some(ph => ph.semesters);
+    design.forEach(ph => {
+      const items = hp.get(ph), c = bySem && ph.grade && cols.find(x => !x.done && x.ph.grade === ph.grade);
+      if (!c) { cols.push({ ph: { ...ph }, label: ph.label, items: items.slice(), parts: [{ ph, items }] }); return; }
+      c.ph.requiredPickCount += ph.requiredPickCount || 0; c.items.push(...items); c.parts.push({ ph, items });
+    });
     if (S.manual.length) cols.push({ label: '직접 추가 (공동교육과정 등)', items: S.manual.slice(), manual: true });
     if (!cols.length) grid.appendChild(el('p', { class: 'note', text: '이 학교의 편제 데이터가 없어 로드맵을 그릴 수 없습니다.' }));
-    if (homeCol >= cols.length) homeCol = 0;
+    if (homeCol < 0 || homeCol >= cols.length) homeCol = Math.max(0, cols.findIndex(c => !c.done));
     cols.forEach((c, i) => {
       const on = i === homeCol;
       tabs.appendChild(el('button', { type: 'button', role: 'tab', class: on ? 'on' : '', 'aria-selected': String(on),
@@ -1562,7 +1600,12 @@
       const only = c.ph && c.ph.grade && cols.filter(x => x.ph && x.ph.grade === c.ph.grade).length === 1;
       col.appendChild(el('h3', { title: c.label, html: `${esc(only ? c.ph.grade + '학년' : c.label)}<span>${c.done ? '이수 완료' : req ? `${c.items.length} / ${req}과목` : c.items.length + '과목'}</span>` }));
       const ul = el('ul');
-      c.items.forEach(sub => {
+      const heads = new Map();
+      if (c.parts && (c.parts.length > 1 || c.parts[0].ph.semesters)) { c.items = []; c.parts.forEach(x => { heads.set(c.items.length, x); c.items.push(...x.items); if (!x.items.length) c.items.push(null); }); }
+      c.items.forEach((sub, k) => {
+        const hd = heads.get(k);
+        if (hd) ul.appendChild(el('li', { class: 'sem', html: `<b>${esc(hd.ph.label.replace(/^\d학년 /, '').replace(/ \(택\d+\)$/, ''))}</b><span>${hd.items.length} / ${hd.ph.requiredPickCount}</span>` }));
+        if (sub === null) return;
         const lvl = recLevel(sub), gt = c.done ? [] : gapTagsFor(sub);
         const li = el('li', { class: lvl || '', role: 'button', tabindex: '0', dataset: { sub } });
         const area = areaGroup(sub);
@@ -1575,15 +1618,19 @@
         li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
         ul.appendChild(li);
       });
-      if (!c.items.length) ul.appendChild(el('li', { class: 'empty', text: c.done ? '들은 과목을 아직 고르지 않았습니다' : S.program ? '이 학과에 맞춰 추천할 과목이 우리 학교에는 없습니다. 관심 있는 과목을 직접 골라 주세요.' : '아직 고른 과목이 없습니다' }));
+      c.items = c.items.filter(Boolean);
+      if (!c.items.length && !heads.size) ul.appendChild(el('li', { class: 'empty', text: c.done ? '들은 과목을 아직 고르지 않았습니다' : S.program ? '이 학과에 맞춰 추천할 과목이 우리 학교에는 없습니다. 관심 있는 과목을 직접 골라 주세요.' : '아직 고른 과목이 없습니다' }));
       col.appendChild(ul);
+      const fx = c.ph && c.ph.grade ? fixedSubjects(c.ph.grade) : [];
+      if (fx.length) col.appendChild(el('details', { class: 'fixed' }, [el('summary', { text: `모두 듣는 과목 ${fx.length}개` }), el('p', { text: fx.map(x => x.subject).join(', ') })]));
       if (!c.done && !c.manual && req && c.items.length < req)
         col.appendChild(el('button', { class: 'more', type: 'button', text: `과목 ${req - c.items.length}개 더 고르기`, onclick: () => { go('design'); showDesignPane('pick'); } }));
       grid.appendChild(col);
     });
     renderSnaps();
     $('#homeNote').innerHTML = '<mark>형광펜</mark> 표시는 이 학과의 핵심 과목입니다. 과목을 누르면 탐구 주제를 볼 수 있어요. ' +
-      '우리 학교 편제표가 <b>학년 단위</b>라 1·2학기는 나누지 않았습니다.' +
+      (bySem ? '' : '우리 학교 편제표가 <b>학년 단위</b>라 1·2학기는 나누지 않았습니다.') +
+      (cohortGap() ? ` <b>${S.track.cohort - 1}학년도 입학생 편제표를 확인하지 못해 ${S.track.cohort}학년도 입학생 표로 보여 줍니다.</b> 실제 과목은 학교에 확인해 주세요.` : '') +
       (nTopic ? '' : ' 탐구 주제는 [탐구] 화면에서 만들 수 있습니다.');
   }
 
@@ -2036,7 +2083,7 @@
   function trackSubjectSet(track) {
     const set = new Set();
     (track.phases || []).forEach(p => (p.options || []).forEach(o => set.add(normSub(o.subject))));
-    const cp = S.school && S.school.creditPlan;
+    const cp = planOf(track);
     const plan = (track.curriculum && track.curriculum !== '2022' && cp && cp.alt) ? cp.alt.byGrade : (cp && cp.byGrade);
     Object.values(plan || {}).forEach(arr => (arr || []).forEach(x => set.add(normSub(x.subject))));
     return set;
@@ -2124,7 +2171,7 @@
     Object.keys((S.research && S.research.subjects) || {}).forEach(s => set.add(s));
     ['국어', '수학', '영어', '통합사회', '통합과학', '한국사', '과학탐구실험', '확률과 통계', '미적분', '문학', '독서와 작문', '대수']
       .forEach(s => set.add(s));
-    (S.school && S.school.creditPlan ? Object.values(S.school.creditPlan.byGrade || {}) : [])
+    Object.values((planOf(S.track) || {}).byGrade || {})
       .forEach(arr => (arr || []).forEach(x => set.add(x.subject)));
     return [...set];
   }
@@ -2369,10 +2416,11 @@
     let hit = null;
     ((S.school && S.school.tracks) || []).forEach(t => (t.phases || []).forEach(p =>
       (p.options || []).forEach(o => { if (!hit && subKeys(o.subject).includes(n)) hit = o.subject; })));
-    if (!hit && S.school && S.school.creditPlan) {
-      Object.values(S.school.creditPlan.byGrade || {}).flat()
+    const cp = planOf(S.track);
+    if (!hit && cp) {
+      Object.values(cp.byGrade || {}).flat()
         .forEach(x => { if (!hit && subKeys(x.subject).includes(n)) hit = x.subject; });
-      const alt = S.school.creditPlan.alt;
+      const alt = cp.alt;
       if (!hit && alt) Object.values(alt.byGrade || {}).flat()
         .forEach(x => { if (!hit && subKeys(x.subject).includes(n)) hit = x.subject; });
     }
@@ -2783,7 +2831,7 @@
   global_expose();
   function global_expose() {
     window.JinroHost = { S, go: s => go(s), persist, renderBuilder: () => renderBuilder(), banner,
-      loadProfile: (p, msg) => loadProfile(p, msg), autoSelect: () => autoSelectRecommended(), renderHome: () => renderHome(),
+      loadProfile: (p, msg) => loadProfile(p, msg), tracksFor, autoSelect: () => autoSelectRecommended(), renderHome: () => renderHome(),
       renderDesign: () => renderDesignOut({ silent: true }), showPane: p => showDesignPane(p), openResearch: n => openResearch(n),
       recLevel: x => recLevel(x), subjectMeta, areaGroup };
     const rb = renderBuilder, rr = renderReport, g = go;

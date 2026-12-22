@@ -32,6 +32,7 @@ async function flow(page) {
   check('홈 탭은 학교 고르기 전 잠김', await page.locator('#steps button[data-step="home"]').isDisabled());
 
   await flow(page);
+  await page.evaluate(() => document.querySelector('#saveBtn').click()); await page.waitForTimeout(200);   // 안내를 하나 더 낸다
   const visibleNotices = await page.locator('#banners .banner:not(.err)').count();
   check('안내 배너는 최신 1개만 보임', visibleNotices <= 1, visibleNotices);
   const bell = Number(await page.locator('#bellCount').innerText());

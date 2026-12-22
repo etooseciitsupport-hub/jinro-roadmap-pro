@@ -96,13 +96,14 @@
   let A = null;   // 답
   function order() {
     const o = ['welcome', 'grade', 'school'];
-    if (A.doc && (A.doc.tracks || []).length > 1) o.push('track');
+    if (A.doc && myTracks().length > 1) o.push('track');
     o.push('major');
     if (A.grade === 3 && takenPhases().length) o.push('taken');
     o.push('name');
     return o;
   }
-  const curTrack = () => A.doc && (A.doc.tracks.find(t => t.trackId === A.trackId) || A.doc.tracks[0]);
+  const myTracks = () => H().tracksFor(A.doc, A.grade);   // 학년에 맞는 입학연도의 과정만
+  const curTrack = () => A.doc && (myTracks().find(t => t.trackId === A.trackId) || myTracks()[0]);
   const takenPhases = () => ((curTrack() || {}).phases || []).filter(p => p.grade === 2 && (p.options || []).length);
   const schools = () => ((H().S.regions && H().S.regions.sido) || []).flatMap(sd => (sd.sigungu || []).flatMap(sg =>
     (sg.schools || []).map(sc => Object.assign({ where: `${sd.name} ${sg.name}` }, sc))));
@@ -181,7 +182,7 @@
     },
     track(main, foot, ask) {
       ask('어떤 과정인가요?', '같은 학교라도 과정마다 고를 수 있는 과목이 달라요.');
-      A.doc.tracks.forEach(t => main.appendChild(choice(t.label, '', A.trackId === t.trackId, () => { if (A.trackId !== t.trackId) A.taken.clear(); A.trackId = t.trackId; move(1); })));
+      myTracks().forEach(t => main.appendChild(choice(t.label, '', A.trackId === t.trackId, () => { if (A.trackId !== t.trackId) A.taken.clear(); A.trackId = t.trackId; move(1); })));
     },
     major(main, foot, ask) {
       const S = H().S, majors = S.majorIndex.majors, progs = S.programIndex.programs;
@@ -205,9 +206,11 @@
       ask('2학년 때 들은 과목을 모두 골라 주세요', '이미 들은 과목은 고정하고, 3학년 과목만 새로 추천해요.');
       const next = el('button', { class: 'btn', type: 'button', onclick: () => move(1) });
       const sync = () => { next.textContent = A.taken.size ? `${A.taken.size}과목 골랐어요` : '나중에 고를게요'; };
-      takenPhases().forEach(p => {
+      const tp = takenPhases(), shown = new Set();   // 두 학기에 다 열린 과목은 한 번만 묻는다
+      tp.forEach(p => {
+        if (tp.length > 1) main.appendChild(el('h3', { class: 'onb-sem', text: p.label.replace(/^2학년 /, '') }));
         const pool = el('div', { class: 'onb-pool' });
-        p.options.forEach(o => {
+        p.options.filter(o => !shown.has(o.subject) && shown.add(o.subject)).forEach(o => {
           const b = el('button', { type: 'button', class: A.taken.has(o.subject) ? 'on' : '', 'aria-pressed': String(A.taken.has(o.subject)), text: o.subject });
           b.onclick = () => { const on = !A.taken.has(o.subject); on ? A.taken.add(o.subject) : A.taken.delete(o.subject); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); sync(); };
           pool.appendChild(b);

@@ -13,7 +13,7 @@ const check = (name, ok, got) => results.push({ name, ok: !!ok, got });
 const run = root => { try { return { code: 0, out: execFileSync('node', [path.join(E2E.ROOT, 'tools/validate.mjs'), root], { encoding: 'utf8' }) }; } catch (e) { return { code: e.status, out: String(e.stdout) }; } };
 const ok = run(E2E.ROOT);
 check('validate 통과 (오류 0)', ok.code === 0, ok.out.slice(-200));
-check('validate 출처 41건 기록', /출처: 41건/.test(ok.out), (ok.out.match(/출처:[^\n]*/) || [''])[0]);
+check('validate 출처 41건 이상 기록', Number((ok.out.match(/출처: (\d+)건/) || [])[1]) >= 41, (ok.out.match(/출처:[^\n]*/) || [''])[0]);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'jrp-p4-'));
 fs.cpSync(path.join(E2E.ROOT, 'data'), path.join(tmp, 'data'), { recursive: true });
