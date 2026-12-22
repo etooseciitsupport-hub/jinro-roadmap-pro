@@ -12,6 +12,14 @@ def build(res,pick):
                 for o in ph['options']: cnt[key(o['subject'])][o['subject']]+=6
     for x in pick:
         for n in {o['subject'] for o in x['fixed']+[o for q in x['groups'] for o in q['options']]}: cnt[key(n)][n]+=1
+    for k in list(cnt):      # '융합역사로 …'처럼 유형 글자가 붙은 이름은 표준 이름이 될 수 없다
+        m=re.match('(일반|진로|융합)(.+)',k)
+        if m and sum(cnt.get(m[2],{}).values())>sum(cnt[k].values()): del cnt[k]
+    for p in glob.glob(APP+'/**/*.json',recursive=True):      # 이미 앱에 실린 표기는 바꾸지 않는다
+        d=json.load(open(p))
+        if d['schoolId'].split('-')[-1].isdigit():
+            for nm in {o['subject'] for t in d['tracks'] for ph in t['phases'] for o in ph['options']}:
+                if cnt.get(key(nm)): cnt[key(nm)][nm.replace('Ⅱ','II').replace('Ⅰ','I') if nm.replace('Ⅱ','II').replace('Ⅰ','I') in cnt[key(nm)] else nm]+=50
     canon={}
     for k,c in cnt.items():
         if sum(c.values())<4: continue
@@ -32,7 +40,7 @@ def judge(x,canon):
         if k in canon: o['name']=canon[k]; continue
         m=re.match('(일반|진로|융합|공통)(.+)',k)      # 유형 글자가 과목 칸에 붙어 읽힌 경우
         if m and m[2] in canon: o['name']=o['subject']=canon[m[2]]; o['category']=o['category'] or {'일반':'일반선택','진로':'진로선택','융합':'융합선택','공통':'공통과목'}[m[1]]; continue
-        n=o['subject']; o['name']=ALT.get(k,n)
+        n=o['subject']; o['name']=ALT.get(k,TYPO(n))
         if k in('연극','체조','육상'): new.append(n); continue
         frag=[c for c in canon if c!=k and (c.endswith(k) or c.startswith(k)) and len(k)>=2 and not re.fullmatch(re.escape(k)+r'\d',c)]
         parts=[c for c in canon if len(c)>=4 and c in k]

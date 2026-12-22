@@ -36,7 +36,12 @@ const docs = entries.map(e => ({ e, d: read(e.path) }));
   const known = Object.keys(cnt).filter(n => cnt[n] >= 5 && n.length >= 4), kset = new Set(known);
   const glued = Object.keys(cnt).filter(n => cnt[n] < 5 && known.some(k => n.startsWith(k) && kset.has(n.slice(k.length))));
   check('두 과목이 붙은 이름 0', !glued.length, glued);
-  check('추가 학교 100곳 안팎', docs.length >= 90, docs.length);
+  const typed = Object.keys(cnt).length && docs.flatMap(({ e, d }) => d.tracks.flatMap(t => [...t.phases.flatMap(p => p.options), ...Object.values(t.creditPlan.byGrade).flat()].filter(o => /^(공통|일반|진로|융합) (?!(키스톤|캡스톤) 디자인)/.test(o.subject)).map(o => `${e.name} ${o.subject}`)));
+  check('과목 유형 글자가 이름에 붙지 않았다', !typed.length, typed);
+  /* 음악중점·관악부처럼 일부 학생만 듣는 편제가 일반과정으로 실리면 고를 과목이 크게 적다 */
+  const thin = docs.flatMap(({ e, d }) => d.tracks.filter(t => t.label.startsWith('일반과정') && new Set(t.phases.flatMap(p => p.options.map(o => o.subject))).size < 35).map(t => `${e.name} ${t.trackId}`));
+  check('일반과정은 고를 과목이 35개 이상', !thin.length, thin);
+  check('추가 학교 150곳 안팎', docs.length >= 145, docs.length);
   check('모두 2026학년도 입학생 표가 있다', !bad.y26.length, bad.y26);
   check('근거에 공시 문서 이름이 있다', !bad.prov.length, bad.prov);
   check('택N이 과목 수를 넘지 않는다', !bad.pick.length, bad.pick);

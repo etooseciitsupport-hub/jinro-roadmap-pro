@@ -12,6 +12,7 @@
 4. `cmp.py` — 이미 앱에 있는 학교와 대조
 5. `build.py` — 통과 학교 파일(`out/schools`), 보류 목록(`out/hold.json`)
 6. `install.py` — 앱 폴더에 넣고 `regions.json` 갱신 (손으로 넣은 기존 학교는 그대로)
+7. `holddoc.py` — 보류 학교 목록 문서(`docs/P6-확인필요-서울.md`) 다시 만들기
 
 `why.py`·`show.py`는 실패 원인과 읽은 표를 눈으로 볼 때 쓴다. 학업성취(`ach.json`)는 입시동여지도 정리본에서 가져온다.
 

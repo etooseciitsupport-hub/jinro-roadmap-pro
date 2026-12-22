@@ -5,7 +5,8 @@ from conv import S,W
 from ext import APP
 import glob
 OUT=sys.argv[1] if len(sys.argv)>1 else W+'/out'; DAY='2026-12-22'
-EYE={('덕수고등학교',2026),('환일고등학교',2026)}   # 글자 위치 검사만 걸렸고, 원본 쪽 그림과 묶음을 눈으로 모두 대조한 곳
+EYE={('덕수고등학교',2026),('환일고등학교',2026),('배화여자고등학교',2026)}   # 글자 위치 검사만 걸렸고, 원본 쪽 그림과 묶음을 눈으로 모두 대조한 곳
+SKIP={('송곡고등학교','a')}      # 원본 그림과 대조: a 방식만 이웃한 두 과목명이 붙어 읽혔고 b·c는 원본과 같다
 res=pickle.load(open(W+'/res.pkl','rb')); man=json.load(open(W+'/manifest.json')); st=json.load(open(W+'/stat.json')); ach=json.load(open(W+'/ach.json'))
 GU=dict(zip('강남구 강동구 강북구 강서구 관악구 광진구 구로구 금천구 노원구 도봉구 동대문구 동작구 마포구 서대문구 서초구 성동구 성북구 송파구 양천구 영등포구 용산구 은평구 종로구 중구 중랑구'.split(),
  'gangnam gangdong gangbuk gangseo gwanak gwangjin guro geumcheon nowon dobong dongdaemun dongjak mapo seodaemun seocho seongdong seongbuk songpa yangcheon yeongdeungpo yongsan eunpyeong jongno jung jungnang'.split()))
@@ -76,6 +77,8 @@ def phases(x):
         for i,(_,need,cred,bits,ops,sems,c) in enumerate(L):
             ars={o['area'] for o in ops}; what=(next(iter(ars)) if len(ars)==1 and None not in ars else '선택')
             lab=f"{g}학년 {next(iter(sems))}학기 {what} (택{need})" if len(sems)==1 and len(c)==1 else f"{g}학년 {what} ({' · '.join(bits)})"
+            m=re.search(r'택\s*(\d)\s*또는\s*택?\s*(\d)',c[0]['text']) if len(c)==1 else None
+            if m: lab=lab.replace(f'(택{need})',f'(택{m[1]} 또는 택{m[2]})')
             cr=int(cred) if cred==int(cred) else cred
             out.append({'phaseId':f'g{g}-{i+1}','label':lab,'grade':g,'semesters':sorted(sems),'requiredPickCount':need,'totalCredits':cr,'options':ops})
     return out
@@ -99,6 +102,7 @@ def achieve(name):
                 for n,v in m.items():
                     k=key(n); ar=top(ROWA,k) or {'예술':'예체능','체육':'예체능','제2외국어':'제2외','교양':'기타','기술':'기타','정보':'기타','한문':'제2외'}.get(top(VA,k) or '',top(VA,k)) or ('예체능' if kd=='elective' else None)
                     if n.startswith('한국사'): ar='국사'
+                    if ar is None and n.startswith('영어 '): ar='영어'
                     if ar is None: UNK[n]+=1; ar='기타'
                     r=d.setdefault(n,{'grade':g,'area':ar,'areaGroup':ar,'subject':n,'credits':None,'sem1':None,'sem2':None})
                     r['sem'+s]={k2:v[k2] for k2 in('avg','A','B') if v.get(k2) is not None}
@@ -124,19 +128,24 @@ for s,v in sorted(res.items()):
         cand=[]
         for x in v:
             if x['cohort']!=co: continue
+            if (s,x['var']) in SKIP: continue
+            if s=='영신여자고등학교' and x['page'] in(11,15): continue      # 음악중점과정(쪽 머리글로 확인) — 일반과정이 아니다
+            if '(관악)' in x['pre'][-80:]+x['head'][:80] or '관악' in x['file']: continue      # 관악부 학생만 듣는 별도 편제
             b=list(x['bad'])
             if (s,co) in EYE and b and all('가운데' in z for z in b): b=[]
             b=b or judge(x,canon)[0]
             c=composite(x)
             if not b and c: b=[c]
             if b: why.append((co,len(b),b[0])); continue
-            miss=[o['subject'] for q in x['groups'] for o in q['options'] if not(o['category'] or top(VC,key(o['subject'])))]
+            miss=[o['subject'] for q in x['groups'] if q['sems'][0][0]>1 for o in q['options'] if not(o['category'] or top(VC,key(o['subject'])))]
             if miss: why.append((co,1,f'과목 유형이 문서에 없음: {miss[0]}')); continue
-            cand.append((len(judge(x,canon)[1]),x))
+            cand.append(((len(judge(x,canon)[1]),sum(not o['category'] for q in x['groups'] for o in q['options'])),x))      # 과목 유형이 문서에서 읽힌 쪽을 먼저 쓴다
         cand.sort(key=lambda z:z[0]); K=collections.OrderedDict()
         for _,x in cand:
             sg=json.dumps([[q['sems'],q['n'],sorted(key(o['subject']) for o in q['options'])] for q in x['groups']],ensure_ascii=False); K.setdefault(kind(x),collections.OrderedDict()).setdefault(sg,x)
         for kd,xs in K.items():
+            ex=[k for k,x in xs.items() if not x['file'].lower().endswith('.pdf')]
+            if len(xs)>1 and len(ex)==1: xs=collections.OrderedDict((k,xs[k]) for k in ex)      # 칸이 그대로 들어 있는 엑셀·한글 문서가 있으면 그쪽을 따른다
             if len(xs)>1: why.append((co,1,f'같은 입학연도 표가 {len(xs)}가지로 읽힘 ({kd})')); 
             if len(xs)>1: continue
             x=next(iter(xs.values())); src=f'학교알리미 「학교교육과정 편성·운영·평가 계획」 {co}학년도 입학생 학점배당표'
