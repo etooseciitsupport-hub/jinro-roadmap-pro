@@ -30,7 +30,13 @@ async function serve(context) {
 export const chromium = {
   async launch(opts) {
     const b = await pw.chromium.launch(opts);
-    const newContext = async o => { const c = await b.newContext(o); await serve(c); return c; };
+    /* 기본은 '이미 써 본 상담자 PC'(질문형 시작 안 뜸·바로 열기 꺼짐). 처음 여는 학생 화면은 { fresh: true } 로 연다 */
+    const newContext = async o => {
+      const { fresh, ...opt } = o || {};
+      const c = await b.newContext(opt); await serve(c);
+      if (!fresh) await c.addInitScript(() => { try { localStorage.setItem('jrp.onb', 'done'); localStorage.setItem('jrp.resume', 'off'); } catch (e) {} });
+      return c;
+    };
     return {
       newContext,
       newPage: async o => (await newContext(o)).newPage(),

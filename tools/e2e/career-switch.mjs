@@ -35,7 +35,7 @@ await p.waitForTimeout(600);
 await p.click('#toDesign'); await p.waitForTimeout(400);
 await dump('② 사회학과로 전환 후');
 await p.click('#genDesign'); await p.waitForTimeout(600);
-const cards = (await p.locator('#designOut .inq h4').allTextContents()).filter(t=>t.includes('🔬'));
+const cards = (await p.locator('#designOut .inq h4').allTextContents()).filter(t=>t.includes(' — '));
 console.log('\n   탐구 카드', cards.length + '장');
 cards.forEach(c=>console.log('    ·', c.replace('🔬','').trim()));
 await p.screenshot({ path:E2E.SHOTS + '/90-switch.png', fullPage:true });

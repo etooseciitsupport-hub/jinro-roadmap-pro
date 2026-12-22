@@ -9,50 +9,59 @@
      새 학교를 넣으려면 data/schools/... 에 JSON을 추가하고 data/regions.json에 한 줄 등록하세요.
      이 파일은 건드리지 않아도 됩니다. -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=pro-1.4.0">
+<link rel="stylesheet" href="assets/css/app.css?v=pro-2.0.0">
+<link rel="stylesheet" href="assets/css/shell.css?v=pro-2.0.0">
 </head>
-<body>
-<div class="wrap">
-
-  <header>
-    <h1>🎓 247 진로 학습 로드맵 PRO</h1>
-    <p class="lead">2022 개정 교육과정 · 고교학점제 기준 · 내 학교 편제로 2·3학년 과목과 탐구를 한 장에 설계합니다</p>
-    <div class="cur-school" id="hSchool">학교를 선택해 주세요</div>
-    <div class="theme-seg noprint" id="themeSeg">
-      <span>화면</span>
-      <button data-t="auto">자동</button><button data-t="dark">다크</button><button data-t="gray">그레이</button><button data-t="light">라이트</button>
+<body class="booting">
+<div class="app">
+<aside class="rail noprint">
+  <p class="brand"><b>247 진로 학습 로드맵 PRO</b></p>
+  <nav id="steps" aria-label="화면 이동">
+    <button type="button" data-step="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>로드맵</span></button>
+    <button type="button" data-step="design"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg><span>과목</span></button>
+    <button type="button" data-go="inq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4"/></svg><span>탐구</span></button>
+    <button type="button" data-step="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 13h5M10 17h5"/></svg><span>리포트</span></button>
+    <button type="button" id="navMore" aria-expanded="false" aria-controls="navSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>더보기</span></button>
+    <div class="nav-dim" id="navDim"></div>
+    <div class="nav-sheet" id="navSheet">
+      <button type="button" data-step="major"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 9l9 5 9-5zM7 11.5V16c3 2.5 7 2.5 10 0v-4.5"/></svg><span>희망 학과</span></button>
+      <button type="button" data-step="school"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg><span>우리 학교</span></button>
+      <button type="button" data-step="record"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></svg><span>생기부 진단</span></button>
+      <button type="button" data-step="snu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>서울대 분석</span></button>
+      <button type="button" data-step="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>학생 관리</span></button>
+      <div class="theme-seg" id="themeSeg" role="group" aria-label="화면 밝기">
+        <button type="button" data-t="auto">자동</button><button type="button" data-t="light">밝게</button><button type="button" data-t="dark">어둡게</button><button type="button" data-t="gray">회색</button>
+      </div>
     </div>
-    <div class="bell noprint">
-      <button type="button" id="bellBtn" aria-expanded="false" aria-controls="bellPanel">🔔 알림 <span id="bellCount" hidden>0</span></button>
-      <div id="bellPanel" hidden><div class="bell-h"><b>이번 화면의 알림</b><span class="note">새로 고치면 지워집니다</span></div><ul id="bellList"><li class="none">아직 알림이 없습니다.</li></ul></div>
+  </nav>
+</aside>
+
+<div class="wrap">
+  <header class="topbar noprint">
+    <div class="tt"><h1 id="scrTitle">내 로드맵</h1><div class="cur-school" id="hSchool">학교를 선택해 주세요</div></div>
+    <div class="bell">
+      <button type="button" id="bellBtn" aria-expanded="false" aria-controls="bellPanel" aria-label="알림 기록"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0v4l2 3H4l2-3zM10 20h4"/></svg><span id="bellCount" hidden>0</span></button>
+      <div id="bellPanel" hidden><div class="bell-h"><b>알림 기록</b><span class="note">새로 고치면 지워집니다</span></div><ul id="bellList"><li class="none">아직 알림이 없습니다.</li></ul></div>
     </div>
   </header>
 
-  <div id="banners" class="noprint"></div>
-
-  <nav class="steps noprint" id="steps" aria-label="진행 단계">
-    <button data-step="home">🏠 내 로드맵</button>
-    <button data-step="start">학생</button>
-    <button data-step="school">학교·비교</button>
-    <button data-step="record">생기부 진단</button>
-    <button data-step="major">계열·학과</button>
-    <button data-step="design">과목·탐구</button>
-    <button data-step="report">리포트</button>
-    <button data-step="snu">서울대 분석</button>
-  </nav>
+  <div id="banners" class="noprint" aria-live="polite"></div>
+  <p class="booting-msg" aria-hidden="true">불러오는 중…</p>
 
   <!-- 홈 : 내 로드맵 (학년 타임라인) — 학교를 고르면 열린다 -->
   <section class="panel card" id="p-home" hidden>
     <div class="home-head">
-      <div><div class="sec-title" style="margin:0">내 로드맵</div><h2 id="homeTitle">-</h2><p class="note" id="homeSub"></p></div>
+      <div class="home-who"><h2 id="homeTitle">-</h2><p class="note" id="homeSub"></p></div>
+      <div class="home-meter" id="homeMeter"></div>
       <div class="home-next" id="homeNext"></div>
     </div>
     <ol class="home-prog" id="homeProg" aria-label="진행 상황"></ol>
+    <div class="home-miss" id="homeMiss" hidden></div>
     <div class="home-tabs" id="homeTabs" role="tablist" aria-label="학년"></div>
     <div class="home-grid" id="homeGrid"></div>
     <p class="note" id="homeNote"></p>
     <details class="snaps" id="snapBox">
-      <summary>🕘 변경 이력 <span class="note" id="snapCount"></span></summary>
+      <summary>변경 이력 <span class="note" id="snapCount"></span></summary>
       <ul id="snapList"></ul>
       <p class="note">설계(학교·과정·계열·학과·과목·탐구 주제 순서)만 되돌립니다. 생기부 진단·성적은 그대로입니다. 학생당 최근 30개까지 남습니다.</p>
     </details>
@@ -60,56 +69,53 @@
 
   <!-- ① 시작 : 학생 명단 · 진입 학년 -->
   <section class="panel card" id="p-start">
-    <div class="sec-title">STEP 1 · 학생 선택</div>
-    <p class="note">학생 이름과 설계 내용은 <b>이 브라우저에만</b> 저장됩니다. 서버로 전송되지 않고,
-      저장소(GitHub)에도 들어가지 않으며, 언제든 삭제할 수 있습니다.
-      미성년자의 개인정보이므로 <b>공용 PC에서는 상담 후 삭제</b>해 주세요.</p>
+    <div class="start-new">
+      <div><h2>새 로드맵 만들기</h2><p class="note">학년·학교·학과를 차례로 고르면 과목과 탐구 주제까지 채워 드립니다.</p></div>
+      <button class="btn" type="button" id="startOnb">질문에 답하고 만들기</button>
+    </div>
 
-    <label class="chk" style="margin-top:14px;display:inline-flex">
-      <input type="checkbox" id="nameConsent"> <b>보호자·학생이 이름 저장에 동의했습니다</b>
-    </label>
+    <h3 class="sec-title">저장된 학생</h3>
+    <div class="row">
+      <div class="fld grow">
+        <label for="profileSel">학생 고르기</label>
+        <select id="profileSel"><option value="">— 저장된 학생 없음 —</option></select>
+      </div>
+      <button class="btn sm" id="loadBtn" type="button">로드맵 열기</button>
+      <button class="btn sm ghost" id="delBtn" type="button">삭제</button>
+    </div>
+    <p class="note" id="rosterNote"></p>
+    <label class="chk"><input type="checkbox" id="resumeChk"><span>다음에 열 때 마지막 로드맵 바로 보기 <span class="note">— 여러 사람이 쓰는 PC라면 꺼 두세요</span></span></label>
+    <div id="importJinro" class="noprint"></div>
 
-    <div class="row" style="margin-top:12px;align-items:flex-end">
-      <div class="fld">
+    <h3 class="sec-title">이름으로 직접 추가 <span class="note">상담자용</span></h3>
+    <label class="chk"><input type="checkbox" id="nameConsent"><span>보호자·학생이 이름 저장에 동의했습니다</span></label>
+    <div class="row">
+      <div class="fld grow">
         <label for="nameInput">학생 이름</label>
         <input id="nameInput" type="text" placeholder="동의 후 입력할 수 있습니다" autocomplete="off" maxlength="24" disabled>
       </div>
-      <button class="btn sm" id="addStudentBtn" type="button" disabled>명단에 추가</button>
+      <button class="btn sm ghost" id="addStudentBtn" type="button" disabled>명단에 추가</button>
     </div>
-
-    <div class="row" style="margin-top:12px;align-items:flex-end">
-      <div class="fld">
-        <label for="profileSel">학생 명단 <span class="note" style="font-weight:400">(저장된 학생)</span></label>
-        <select id="profileSel"><option value="">— 저장된 학생 없음 —</option></select>
-      </div>
-      <button class="btn sm ghost" id="loadBtn" type="button">이 학생 불러오기</button>
-      <button class="btn sm ghost" id="delBtn" type="button">명단에서 삭제</button>
+    <div class="seg" id="entrySeg" role="group" aria-label="준비하는 학년">
+      <button type="button" data-entry="2">2학년 준비</button>
+      <button type="button" data-entry="3">3학년 준비</button>
     </div>
-    <div class="backup-row">
-      <button class="btn sm ghost" id="backupBtn" type="button">📦 전체 백업 파일 저장</button>
-      <label class="btn sm ghost" for="restoreFile">📂 백업 파일에서 복원</label>
-      <input type="file" id="restoreFile" accept="application/json,.json" hidden>
-      <span class="note">다른 PC·브라우저로 옮길 때 씁니다. 파일에 학생 이름이 들어 있으니 공용 PC에 두지 마세요.</span>
-    </div>
-    <p class="note" id="rosterNote"></p>
-    <div id="importJinro" class="noprint"></div>
-
-    <div class="sec-title" style="margin-top:24px">진입 학년</div>
-    <p class="note">3학년으로 올라가는 학생은 2학년 때 이수한 과목이 이미 고정되어 있어, 설계 방식이 달라집니다.</p>
-    <div class="seg" id="entrySeg" style="margin-top:10px;width:max-content">
-      <button data-entry="2">2학년으로 진입</button>
-      <button data-entry="3">3학년으로 진입</button>
-    </div>
-    <p class="note" id="entryDesc" style="margin-top:8px"></p>
-
+    <p class="note" id="entryDesc"></p>
     <div class="btnrow">
-      <button class="btn sm" id="toSchool" type="button">학교 선택으로 →</button>
+      <button class="btn sm ghost" id="toSchool" type="button">학교 고르러 가기</button>
     </div>
+
+    <h3 class="sec-title">백업과 이동</h3>
+    <div class="backup-row">
+      <button class="btn sm ghost" id="backupBtn" type="button">전체 백업 파일 저장</button>
+      <label class="btn sm ghost" for="restoreFile">백업 파일에서 복원</label>
+      <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+    </div>
+    <p class="note">다른 PC·브라우저로 옮길 때 씁니다. 모든 기록은 이 브라우저에만 저장되고 서버로 보내지 않습니다. 백업 파일에는 학생 이름이 들어 있으니 공용 PC에 두지 마세요.</p>
   </section>
 
   <!-- ② 학교 -->
   <section class="panel card" id="p-school" hidden>
-    <div class="sec-title">STEP 2 · 지역 → 학교 · 참조 바스켓 비교</div>
     <div class="row" style="align-items:flex-end">
       <div class="fld"><label for="sidoSel">시·도</label><select id="sidoSel"></select></div>
       <div class="fld"><label for="sigunguSel">시·군·구</label><select id="sigunguSel"></select></div>
@@ -126,43 +132,42 @@
       <div class="sec-title" style="margin-top:22px">개설 과정</div>
       <div class="seg" id="trackSeg" style="width:max-content"></div>
 
-      <div class="sec-title" style="margin-top:20px">학년·학기별 교과 편제</div>
+      <div class="sec-title" style="margin-top:20px">학년별 개설 과목</div>
       <div class="catlegend" style="margin-bottom:8px">
         <span><i class="cat-공통과목"></i>공통과목</span><span><i class="cat-일반선택"></i>일반선택</span>
         <span><i class="cat-진로선택"></i>진로선택</span><span><i class="cat-융합선택"></i>융합선택</span>
       </div>
       <div class="curr-grid" id="currGrid"></div>
 
-      <div class="sec-title" style="margin-top:22px">전문교과·심화과목 편제</div>
+      <div class="sec-title" style="margin-top:22px">전문교과·심화과목</div>
       <div id="proSubj"></div>
 
-      <div class="sec-title" style="margin-top:22px">학점배당표 편제 (공통과목 포함 전체)</div>
+      <div class="sec-title" style="margin-top:22px">전체 학점 배당표</div>
       <div id="creditPlan"></div>
 
-      <div class="sec-title" style="margin-top:22px">과목별 학업성취 (학교알리미 공시 · 실측)</div>
+      <div class="sec-title" style="margin-top:22px">과목별 학업성취</div>
       <div class="seg" id="achGradeTabs" style="width:max-content;margin-bottom:10px"></div>
       <div id="achBody"></div>
 
-      <div class="sec-title" style="margin-top:26px">참조 바스켓 비교 <span style="text-transform:none;font-weight:600" id="basketNote"></span></div>
+      <div class="sec-title" style="margin-top:26px">서울대 다수 배출 학교와 비교 <span style="text-transform:none;font-weight:600" id="basketNote"></span></div>
       <div id="compareBoard"></div>
 
-      <div class="btnrow"><button class="btn sm" id="toRecordFromSchool" type="button">생기부 진단으로 →</button>
-        <button class="btn sm ghost" id="toMajor" type="button">진단 건너뛰고 계열 선택 →</button>
-        <button class="btn sm ghost" type="button" onclick="document.querySelector('#steps button[data-step=snu]').click()">서울대 기준 불리 요인 보기 →</button></div>
+      <div class="btnrow"><button class="btn sm" id="toRecordFromSchool" type="button">생기부 진단하기</button>
+        <button class="btn sm ghost" id="toMajor" type="button">희망 학과 고르기</button>
+        <button class="btn sm ghost" type="button" onclick="document.querySelector('#steps button[data-step=snu]').click()">서울대 기준으로 보기</button></div>
     </div>
   </section>
 
   <!-- ③ 계열 -->
   <section class="panel card" id="p-major" hidden>
-    <div class="sec-title">STEP 4 · 희망 계열 / 학과</div>
     <div id="gapHintMajor"></div>
     <div class="fields" id="fields" style="margin-top:12px"></div>
 
-    <div class="sec-title" style="margin-top:22px">세부 학과 <span style="text-transform:none;font-weight:600">— 고르면 학과 전용 탐구 주제 풀로 설계합니다 (선택 사항)</span></div>
+    <div class="sec-title" style="margin-top:22px">학과 <span class="note">학과를 고르면 과목과 탐구 주제가 그 학과에 맞게 바뀝니다</span></div>
     <div class="progrid" id="progGrid"></div>
     <div class="grid2" style="margin-top:18px">
       <div>
-        <div class="sec-title">학기별 권장 이수 로드맵</div>
+        <div class="sec-title">학년별 권장 과목</div>
         <div class="road" id="road"></div>
         <p class="note" id="roadNote" style="margin-top:8px"></p>
       </div>
@@ -172,26 +177,26 @@
         <ul class="uni" id="uniList"></ul>
       </div>
     </div>
-    <div class="btnrow"><button class="btn sm" id="toDesign" type="button">과목 설계로 →</button></div>
+    <div class="btnrow"><button class="btn sm" id="toDesign" type="button">이 학과로 과목 보기</button></div>
   </section>
 
   <!-- ④ 설계 -->
   <section class="panel card" id="p-design" hidden>
-    <div class="sec-title">STEP 5 · 과목 선택 → 탐구 설계 <span style="text-transform:none;font-weight:600" id="designCtx"></span></div>
+    <p class="note" id="designCtx"></p>
     <div id="gapBanner"></div>
 
     <div id="takenBox" hidden>
       <div class="redesign" style="border-color:var(--ok);background:rgba(52,211,153,.08)">
-        <h4 style="color:var(--ok)">3학년 진입 — 2학년에 이수한 과목을 먼저 체크하세요</h4>
-        <p class="note">체크한 과목은 <b>고정</b>되며, 3학년 설계는 이 이력을 전제로 진행됩니다.</p>
+        <h4 style="color:var(--ok)">2학년 때 들은 과목을 골라 주세요</h4>
+        <p class="note">고른 과목은 고정되고, 3학년 과목은 이 이력에 맞춰 추천합니다.</p>
         <div id="takenPool" style="margin-top:10px"></div>
-        <div class="btnrow"><button class="btn sm" id="lockTaken" type="button">이수과목 확정 →</button></div>
+        <div class="btnrow"><button class="btn sm" id="lockTaken" type="button">이 과목으로 확정</button></div>
       </div>
     </div>
 
     <div class="subtabs" id="designTabs" role="tablist" aria-label="설계 화면">
-      <button type="button" role="tab" data-pane="pick" class="on" aria-selected="true">① 과목 고르기</button>
-      <button type="button" role="tab" data-pane="inq" aria-selected="false">② 탐구 설계</button>
+      <button type="button" role="tab" data-pane="pick" class="on" aria-selected="true">과목 고르기</button>
+      <button type="button" role="tab" data-pane="inq" aria-selected="false">탐구 설계</button>
     </div>
     <div class="grid2" id="designBody">
       <div>
@@ -202,21 +207,20 @@
             <label for="manualSub">공동교육과정·전문교과·온라인학교 과목 직접 추가</label>
             <input id="manualSub" type="text" placeholder="예: 고급생명과학, 물리학 실험, 전문 수학" autocomplete="off">
           </div>
-          <button class="btn ghost sm" id="addManual" type="button">＋ 과목 추가</button>
+          <button class="btn ghost sm" id="addManual" type="button">과목 추가</button>
         </div>
         <p class="note" style="margin-top:6px">학교 편제에 없어도 공동교육과정·온라인학교로 이수했거나 이수 예정이면 여기에 넣으세요. 설계와 리포트에 함께 반영됩니다.</p>
 
-        <div class="btnrow"><button class="btn" id="genDesign" type="button">고른 과목으로 탐구 설계 만들기 →</button></div>
+        <div class="pickbar"><p id="pickCount" aria-live="polite"></p><button class="btn" id="genDesign" type="button">탐구 주제 보기</button></div>
        </div>
        <div id="paneInq" hidden>
-        <div class="sec-title">선택 과목별 탐구 설계</div>
         <div id="designOut"></div>
-        <div class="btnrow"><button class="btn ghost sm" id="backToPick" type="button">← 과목 고르기로</button></div>
+        <div class="btnrow"><button class="btn ghost sm" id="backToPick" type="button">과목 다시 고르기</button></div>
        </div>
       </div>
       <div>
         <div class="card summary" style="margin-top:0">
-          <div class="sec-title">내 설계 요약</div>
+          <div class="sec-title">선택 요약</div>
           <div class="meter"><span>선택 학점</span><b><span id="credits">0</span><span style="font-size:13px;color:var(--sub)">학점</span></b></div>
           <div class="bar2"><i id="credBar"></i></div>
           <div class="legend" id="credTarget"></div>
@@ -229,16 +233,16 @@
         </div>
       </div>
     </div>
-    <div class="btnrow"><button class="btn sm" id="skipRecord" type="button">리포트 보기 →</button>
-      <button class="btn sm ghost" id="toRecord" type="button">생기부 진단 다시 하기</button></div>
+    <div class="btnrow"><button class="btn sm" id="skipRecord" type="button">리포트 보기</button>
+      <button class="btn sm ghost" id="toRecord" type="button">생기부 진단하기</button></div>
   </section>
 
   <!-- ⑤ 생기부 -->
   <section class="panel card" id="p-record" hidden>
-    <div class="sec-title">STEP 3 · 학교생활기록부 진단 <span style="text-transform:none;font-weight:600">— 여기서 나온 보완점이 이후 계열·과목 설계에 반영됩니다</span></div>
+    <p class="note">생기부에서 부족한 부분을 찾아 과목과 탐구 추천에 반영합니다. 건너뛰어도 로드맵은 그대로 쓸 수 있습니다.</p>
 
     <div id="consentBox" class="consent">
-      <h4>🔒 개인정보 처리 동의 (필수)</h4>
+      <h4>시작하기 전에 동의가 필요합니다</h4>
       <ul>
         <li>업로드한 생기부는 <b>이 브라우저 안에서만</b> 분석되며 서버로 전송·저장되지 않습니다.</li>
         <li>저장되는 것은 <b>분석 요약</b>뿐이며, 원문은 기본적으로 저장하지 않습니다.</li>
@@ -254,7 +258,7 @@
     <div id="uploadBox" hidden>
       <p class="note">텍스트(.txt)·PDF 파일을 올리거나, 생기부 내용을 아래에 붙여넣으세요. 한글(.hwp)은 브라우저에서 직접 열 수 없으니 <b>내용을 복사해 붙여넣기</b> 해 주세요.</p>
       <div class="dropzone" id="drop" style="margin-top:12px" tabindex="0" role="button">
-        📄 클릭하거나 파일을 여기에 끌어다 놓으세요 (.txt · .pdf)
+        파일을 끌어다 놓거나 눌러서 고르세요 (.txt · .pdf)
         <input type="file" id="fileInput" accept=".txt,.pdf,text/plain,application/pdf" hidden>
       </div>
       <div id="ocrBox" class="ec-bridge" hidden style="margin-top:12px"></div>
@@ -263,7 +267,7 @@
         <textarea id="recText" placeholder="세부능력 및 특기사항 / 창의적 체험활동 / 독서활동 / 행동특성 및 종합의견 등을 붙여넣으세요."></textarea>
       </div>
       <div class="btnrow">
-        <button class="btn sm" id="analyzeBtn" type="button">기록 읽기 → 진단</button>
+        <button class="btn sm" id="analyzeBtn" type="button">진단하기</button>
         <button class="btn sm ghost" id="clearRecBtn" type="button">입력 지우기</button>
         <label class="chk" style="margin:0 0 0 8px"><input type="checkbox" id="keepRaw"><span style="font-size:12.5px">원문도 이 브라우저에 저장 (기본 저장 안 함)</span></label>
       </div>
@@ -272,33 +276,36 @@
     <div id="recEdit" hidden style="margin-top:20px"></div>
     <div id="gradeBox" hidden style="margin-top:20px"></div>
     <div id="diagBox" hidden style="margin-top:20px"></div>
-    <div class="btnrow"><button class="btn sm" id="toMajorFromRecord" type="button">보완점 반영해 계열 선택 →</button>
-      <button class="btn sm ghost" id="toReport" type="button">리포트 보기 →</button></div>
+    <div class="btnrow"><button class="btn sm" id="toMajorFromRecord" type="button">희망 학과 보기</button>
+      <button class="btn sm ghost" id="toReport" type="button">리포트 보기</button></div>
   </section>
 
   <!-- ⑥ 리포트 -->
   <section class="panel" id="p-report" hidden>
     <div class="btnrow noprint" style="margin:14px 0">
-      <button class="btn sm" id="printBtn" type="button">🖨️ 인쇄 / PDF 저장</button>
-      <button class="btn sm ghost" id="saveBtn" type="button">💾 진행 상황 저장</button>
-      <button class="btn sm ghost" id="exportBtn" type="button">📤 설계 JSON 내보내기</button>
-      <button class="btn sm ghost" id="wipeBtn" type="button">🗑️ 내 데이터 삭제</button>
+      <button class="btn sm" id="printBtn" type="button">인쇄 / PDF 저장</button>
+      <button class="btn sm ghost" id="saveBtn" type="button">지금 저장</button>
+      <button class="btn sm ghost" id="exportBtn" type="button">파일로 내보내기</button>
+      <button class="btn sm ghost" id="wipeBtn" type="button">이 학생 데이터 삭제</button>
     </div>
     <div class="report" id="report"></div>
   </section>
 
   <!-- ⑦ 서울대 배출 격차 분석 (학교 선택 없이도 열림) -->
   <section class="panel card" id="p-snu" hidden>
-    <div class="sec-title">STEP 7 · 서울대 수시 배출 격차 — 서류평가 기준 역추산</div>
     <div id="snuBody"></div>
   </section>
 
   <footer>
-    <p>본 대시보드는 학생의 자기주도적 진로설계를 돕기 위한 <b>참고용 자료</b>입니다. 합격 여부를 보장하거나 예측하지 않습니다.</p>
+    <p>이 앱은 학생의 자기주도적 진로설계를 돕기 위한 <b>참고용 자료</b>입니다. 합격 여부를 보장하거나 예측하지 않습니다.</p>
     <p class="noprint">교과 편제·학업성취는 학교 교육과정 편제표 및 학교알리미 공시자료 기준 · 도서/논문은 검색으로 실재를 확인한 항목만 수록</p>
-    <details class="noprint prov-box" id="provBox"><summary>📚 자료 출처 전체 보기</summary><div id="provBody"><p class="note">불러오는 중…</p></div></details>
+    <details class="noprint prov-box" id="provBox"><summary>자료 출처 보기</summary><div id="provBody"><p class="note">불러오는 중…</p></div></details>
   </footer>
 </div>
+</div>
+
+<div id="onb" class="onb noprint" role="dialog" aria-modal="true" aria-labelledby="onbTitle" hidden></div>
+<div id="sheet" class="sheet noprint" hidden><div class="sheet-dim" data-close></div><div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="shTitle" tabindex="-1"></div></div>
 
 <!-- 과목별 탐구 모달 -->
 <div class="modal-bg" id="modal">
@@ -306,20 +313,21 @@
     <button class="mclose" id="mClose" aria-label="닫기">✕</button>
     <h2 id="mTitle"></h2>
     <div class="mtag" id="mSub"></div>
-    <div class="mblock"><h3>📌 탐구 주제 후보</h3><div id="mTopics"></div></div>
-    <div class="mblock"><h3>🧪 탐구 과정 설계</h3><div class="design" id="mDesign"></div></div>
-    <div class="mblock"><h3>📚 추천 도서</h3><div id="mBooks"></div></div>
-    <div class="mblock"><h3>📄 참고 논문 (RISS·DBpia·KCI 등)</h3><div id="mPapers"></div></div>
+    <div class="mblock"><h3>탐구 주제 후보</h3><div id="mTopics"></div></div>
+    <div class="mblock"><h3>탐구 과정 설계</h3><div class="design" id="mDesign"></div></div>
+    <div class="mblock"><h3>추천 도서</h3><div id="mBooks"></div></div>
+    <div class="mblock"><h3>참고 논문 (RISS·DBpia·KCI 등)</h3><div id="mPapers"></div></div>
     <p class="disc">도서·논문은 검색으로 실재를 확인한 항목만 수록했습니다. 링크가 열리지 않으면 제목으로 직접 검색해 주세요.</p>
   </div>
 </div>
 
-<script src="assets/js/core.js?v=pro-1.4.0"></script>
-<script src="assets/js/store.js?v=pro-1.4.0"></script>
-<script src="assets/js/record.js?v=pro-1.4.0"></script>
+<script src="assets/js/core.js?v=pro-2.0.0"></script>
+<script src="assets/js/store.js?v=pro-2.0.0"></script>
+<script src="assets/js/record.js?v=pro-2.0.0"></script>
 <!-- 상담 진단실(Expert-Course) 연결은 PRO에서 쓰지 않는다(2026-11-28 결정 — 단독 앱). 되살리려면 bridge.js 를 다시 넣는다 -->
-<script src="assets/js/snu.js?v=pro-1.4.0"></script>
-<script src="assets/js/app.js?v=pro-1.4.0"></script>
-<script src="assets/js/import-jinro.js?v=pro-1.4.0"></script>
+<script src="assets/js/snu.js?v=pro-2.0.0"></script>
+<script src="assets/js/app.js?v=pro-2.0.0"></script>
+<script src="assets/js/shell.js?v=pro-2.0.0"></script>
+<script src="assets/js/import-jinro.js?v=pro-2.0.0"></script>
 </body>
 </html>

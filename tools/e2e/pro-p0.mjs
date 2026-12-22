@@ -38,7 +38,7 @@ page.on('pageerror', e => errs.push(e.message));
 page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 await page.goto(E2E.BASE, { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
 
-check('이름 — 247 진로 학습 로드맵 PRO', (await page.title()) === '247 진로 학습 로드맵 PRO' && (await page.locator('header h1').innerText()).includes('247 진로 학습 로드맵 PRO'));
+check('이름 — 247 진로 학습 로드맵 PRO', (await page.title()) === '247 진로 학습 로드맵 PRO' && (await page.locator('.brand').innerText()).includes('247 진로 학습 로드맵 PRO'));
 check('진단실 연결 제외 (JinroBridge 없음)', await page.evaluate(() => typeof window.JinroBridge === 'undefined'));
 check('가져오기 안내 — 1명', (await page.locator('#importJinro').innerText()).includes('1명'));
 await page.click('#importJinroBtn'); await page.waitForTimeout(800);

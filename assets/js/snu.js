@@ -422,11 +422,11 @@
     add({ owner: '학교', item: star('n23') + '운영 과목 폭', eval: '학업태도 · 교육환경 맥락', level: tier(me.op, B.op), value: me.op,
       bench: qtxt(B.op) + ` · 18개교 중앙값 ${B.opAll.med}`,
       why: `2·3학년에 실제 운영된 과목 수. ${peerLbl}에서 일반전형 합격률과의 순위상관 ρ=${rho('n23')}.`,
-      fix: ['학교에 없는 과목은 공동교육과정·온라인학교로 이수 (서울대는 공동교육과정 이수 과목 인정)', 'STEP 5에서 “직접 추가”로 설계에 넣어 이수 경로를 확정'] });
+      fix: ['학교에 없는 과목은 공동교육과정·온라인학교로 이수 (서울대는 공동교육과정 이수 과목 인정)', '[과목] 화면에서 “직접 추가”로 설계에 넣어 이수 경로를 확정'] });
     add({ owner: '학교', item: star('advMath') + '고급·심화 수학·과학 운영', eval: '학업태도(도전) · 정성평가(이수자 수)', level: tier(me.adv, B.adv), value: me.adv,
       bench: qtxt(B.adv),
       why: `고급 과목·심화 수학·AP 등 운영 수. ${peerLbl}에서 고급·심화 수학과 일반전형 ρ=${rho('advMath')}.`,
-      fix: ['공동교육과정의 고급 수학·고급 과학 수강', '정규 과목 안에서 한 단계 심화한 탐구를 세특에 남기기 (STEP 5 주제 카드)'] });
+      fix: ['공동교육과정의 고급 수학·고급 과학 수강', '정규 과목 안에서 한 단계 심화한 탐구를 세특에 남기기 ([과목] 화면 주제 카드)'] });
     /* 상위권 학업 두께 — 일반고에서 일반전형과 가장 크게 관련된 축 */
     let tl = tier(me.g1A, B.g1A);
     add({ owner: '학교', item: star('g1A') + '상위권 학업 두께 (1학년 공통과목 A비율)', eval: '학업역량 · 학생 풀', level: tl === 'good' ? 'good' : tl === 'none' ? 'none' : (tl === 'bad' ? 'warn' : 'neutral'), value: me.g1A != null ? me.g1A + '%' : null,
@@ -474,7 +474,7 @@
       add({ owner: '학교', item: `서울대 2028 권장과목 개설 (${P.name}, 유형${pm ? pm[0] : '①'})`, eval: '교육환경 · 전공 연계 이수', level: recMiss.length ? 'bad' : 'good',
         value: recMiss.length ? `미개설 ${recMiss.length}` : '충족 가능', bench: '권장: ' + recNeed.map(x => x.replace('|', ' 또는 ')).join(', '),
         why: recMiss.length ? `교내 편제로 확인되지 않음: ${recMiss.map(x => x.replace('|', ' 또는 ')).join(', ')}` : '교내 편제로 권장 조건을 채울 수 있습니다.',
-        fix: recMiss.length ? ['공동교육과정·온라인학교로 1학년 때 이수 경로 확정', 'STEP 5 “직접 추가”로 설계에 반영'] : [] });
+        fix: recMiss.length ? ['공동교육과정·온라인학교로 1학년 때 이수 경로 확정', '[과목] 화면 “직접 추가”로 설계에 반영'] : [] });
       const coreMiss = (P.coreSubjects || []).filter(x => !me.N.has(nz(x)));
       if (coreMiss.length) add({ owner: '학교', item: `학과 핵심과목 개설 (${P.name})`, eval: '진로 연계 이수', level: coreMiss.length >= 2 ? 'bad' : 'warn', value: `미개설 ${coreMiss.length}`,
         bench: '대시보드 학과 핵심: ' + (P.coreSubjects || []).join(', '), why: '학교 편제에 없음: ' + coreMiss.join(', '), fix: ['공동교육과정 개설 여부 확인 후 직접 추가'] });
@@ -482,28 +482,28 @@
 
     /* ── 학생 선택 요인 (바꿀 수 있음) ── */
     const mine = new Set([...(S.selected || []), ...(S.taken || []), ...((S.manual || []).map(m => m.subject || m.name || m))].map(nz));
-    if (!P) add({ owner: '학생 선택', item: '학과 미선택', eval: '—', level: 'none', value: null, bench: '', why: 'STEP 4에서 세부 학과를 고르면 권장과목·핵심과목 기준으로 진단합니다.', fix: [] });
-    else if (!mine.size) add({ owner: '학생 선택', item: '과목 선택 전', eval: '학업태도', level: 'none', value: null, bench: '', why: 'STEP 5에서 과목을 고르면 “학교에 있는데 고르지 않은 권장·핵심 과목”을 찾아냅니다.', fix: [] });
+    if (!P) add({ owner: '학생 선택', item: '학과 미선택', eval: '—', level: 'none', value: null, bench: '', why: '[희망 학과] 화면에서 세부 학과를 고르면 권장과목·핵심과목 기준으로 진단합니다.', fix: [] });
+    else if (!mine.size) add({ owner: '학생 선택', item: '과목 선택 전', eval: '학업태도', level: 'none', value: null, bench: '', why: '[과목] 화면에서 과목을 고르면 “학교에 있는데 고르지 않은 권장·핵심 과목”을 찾아냅니다.', fix: [] });
     else {
       const want = [...new Set(recNeed.concat(P.coreSubjects || []))].filter(x => !recMiss.includes(x));
       const skipped = want.filter(x => x.split('|').some(y => me.N.has(nz(y))) && x.split('|').every(y => !mine.has(nz(y))));
       add({ owner: '학생 선택', item: '개설된 권장·핵심과목 선택', eval: '학업태도 · 전공 연계 이수', level: skipped.length ? 'bad' : 'good', value: skipped.length ? `미선택 ${skipped.length}` : '모두 선택',
         bench: '학교에 개설된 과목 기준', why: skipped.length ? `학교에 있는데 고르지 않은 과목: ${skipped.map(x => x.replace('|', ' 또는 ')).join(', ')}. 개설된 과목을 피한 것은 학교 탓으로 설명되지 않습니다.` : '학교에서 들을 수 있는 권장·핵심 과목을 모두 설계에 넣었습니다.',
-        fix: skipped.length ? ['STEP 5에서 해당 과목을 선택 (학기 상한 안에서 교체)'] : [] });
+        fix: skipped.length ? ['[과목] 화면에서 해당 과목을 선택 (학기 상한 안에서 교체)'] : [] });
       const deep = [...mine].filter(x => RX_DEEP.test(x) || me.cats[[...me.names].find(n => nz(n) === x)] === '진로선택');
       add({ owner: '학생 선택', item: '도전적 과목 이수', eval: '학업태도(도전) · 정성평가', level: deep.length >= 4 ? 'good' : deep.length >= 2 ? 'neutral' : 'warn', value: deep.length,
         bench: '진로선택·고급·심화·과제연구 과목 수', why: '서울대는 소수 수강·고난도 과목의 등급 불이익을 걱정해 피하지 말라고 안내합니다.', fix: deep.length < 4 ? ['학교 또는 공동교육과정의 진로선택·고급 과목을 추가'] : [] });
       const manual = (S.manual || []).length;
       if (recMiss.length || tier(me.op, B.op) === 'bad') add({ owner: '학생 선택', item: '공동교육과정 보강 여부', eval: '교육환경 극복 노력', level: manual ? 'good' : 'bad', value: manual ? `${manual}과목 추가` : '없음',
-        bench: '학교 구조가 불리한 경우 필요', why: manual ? '학교 밖 이수로 구조적 불리를 보완하고 있습니다.' : '학교 편제의 빈틈을 메우는 과목이 설계에 없습니다.', fix: manual ? [] : ['STEP 5 “직접 추가”에 공동교육과정 과목 입력'] });
+        bench: '학교 구조가 불리한 경우 필요', why: manual ? '학교 밖 이수로 구조적 불리를 보완하고 있습니다.' : '학교 편제의 빈틈을 메우는 과목이 설계에 없습니다.', fix: manual ? [] : ['[과목] 화면 “직접 추가”에 공동교육과정 과목 입력'] });
     }
 
     /* ── 학생 기록 요인 (생기부 진단 결과) ── */
     const d = S.diagnosis;
     if (d && d.gaps) {
-      if (!d.gaps.length) add({ owner: '학생 기록', item: '생기부 보완점', eval: '학업역량·진로역량·공동체역량', level: 'good', value: '없음', bench: 'STEP 3 진단', why: '규칙 기반 진단에서 뚜렷한 보완점이 없었습니다.', fix: [] });
-      d.gaps.forEach(g => add({ owner: '학생 기록', item: g.label, eval: g.kind === 'cat' ? '학업태도·진로역량' : g.kind === 'data' ? '학업역량(탐구 깊이)' : g.kind === 'lead' ? '학업 외 소양' : '학업태도', level: 'warn', value: null, bench: 'STEP 3 진단', why: g.why, fix: [g.hint] }));
-    } else add({ owner: '학생 기록', item: '생기부 진단 전', eval: '—', level: 'none', value: null, bench: '', why: 'STEP 3에서 생기부를 진단하면 기록 단위의 보완점이 여기에 합쳐집니다.', fix: [] });
+      if (!d.gaps.length) add({ owner: '학생 기록', item: '생기부 보완점', eval: '학업역량·진로역량·공동체역량', level: 'good', value: '없음', bench: '생기부 진단', why: '규칙 기반 진단에서 뚜렷한 보완점이 없었습니다.', fix: [] });
+      d.gaps.forEach(g => add({ owner: '학생 기록', item: g.label, eval: g.kind === 'cat' ? '학업태도·진로역량' : g.kind === 'data' ? '학업역량(탐구 깊이)' : g.kind === 'lead' ? '학업 외 소양' : '학업태도', level: 'warn', value: null, bench: '생기부 진단', why: g.why, fix: [g.hint] }));
+    } else add({ owner: '학생 기록', item: '생기부 진단 전', eval: '—', level: 'none', value: null, bench: '', why: '[생기부 진단] 화면에서 생기부를 진단하면 기록 단위의 보완점이 여기에 합쳐집니다.', fix: [] });
 
     /* 보강 우선순위: 학생이 바꿀 수 있는 불리 → 학교 구조의 불리(학교 밖 이수로 메움) → 기록 → 주의 */
     const rank = o => (o.level === 'bad' ? 0 : o.level === 'warn' ? 10 : 99) + (o.owner === '학생 선택' ? 0 : o.owner === '학교' ? 1 : 2);
@@ -543,7 +543,7 @@
     const host = $('#snuMine'); if (!host || !V.data) return;
     host.innerHTML = '';
     const S = V.S || {};
-    if (!S.school) { host.appendChild(el('p', { class: 'note', text: 'STEP 2에서 학교를 고르면, 18개교와 같은 기준으로 내 학교의 불리한 점과 학생이 보강할 점을 나눠 보여 줍니다. STEP 4 학과·STEP 5 과목·STEP 3 생기부 진단을 마치면 더 정확해집니다.' })); return; }
+    if (!S.school) { host.appendChild(el('p', { class: 'note', text: '[우리 학교] 화면에서 학교를 고르면, 18개교와 같은 기준으로 내 학교의 불리한 점과 학생이 보강할 점을 나눠 보여 줍니다. 희망 학과·과목·생기부 진단을 마치면 더 정확해집니다.' })); return; }
     host.appendChild(diagNode(S));
     host.appendChild(el('p', { class: 'note', text: '※ 학과 → 서울대 모집단위 대응은 근사입니다. 최종 판단은 서울대 “2028 전공 연계 과목 선택 안내” 원문으로 확인하세요.' }));
   }

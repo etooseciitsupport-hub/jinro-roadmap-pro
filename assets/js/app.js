@@ -60,12 +60,19 @@
   /* 상단 스텝 버튼의 잠금 상태를 현재 진행도에 맞게 다시 계산한다.
      (학교나 계열을 고른 직후에도 즉시 풀리도록 별도 함수로 뺐다) */
   function refreshSteps() {
-    $$('#steps button').forEach(b => {
-      b.classList.toggle('on', b.dataset.step === S.step);
+    const inq = S.step === 'design' && !$('#paneInq').hidden;
+    $$('#steps button[data-step]').forEach(b => {
+      const on = b.dataset.step === S.step && !(b.dataset.step === 'design' && inq);
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       b.disabled = !reachable(b.dataset.step);
-      b.classList.toggle('done', reachable(b.dataset.step) && b.dataset.step !== S.step);
     });
+    const q = $('#steps button[data-go="inq"]');
+    q.disabled = !reachable('design'); q.classList.toggle('on', inq);
+    $('#scrTitle').textContent = inq ? '탐구 주제' : SCREEN_TITLE[S.step] || '';
   }
+  const SCREEN_TITLE = { home: '내 로드맵', start: '학생 관리', school: '우리 학교', record: '생기부 진단', major: '희망 학과',
+    design: '과목 고르기', report: '리포트', snu: '서울대 분석' };
   function go(step) {
     if (!reachable(step)) { banner('info', '이전 단계를 먼저 완료해 주세요.', ''); return; }
     S.step = step;
@@ -77,7 +84,8 @@
     if (step === 'report') renderReport();
     if (step === 'home') renderHome();
     if (step === 'snu' && window.SnuAnalysis) window.SnuAnalysis.render(S);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
+    if (window.AppShell) window.AppShell.onGo(step);
   }
 
   /* ---------------- 저장 ---------------- */
@@ -115,13 +123,13 @@
       sel.innerHTML = `<option value="">${ids.length ? '— 선택하세요 —' : '— 저장된 학생 없음 —'}</option>`;
       ids.forEach(id => {
         const p = Store.get(id) || {};
-        const label = [p.studentName || id, p.schoolName || '학교 미선택', p.updatedAt || ''].filter(Boolean).join(' · ');
+        const label = [p.studentName || '이름 없음(' + id + ')', p.schoolName || '학교 미선택', p.updatedAt || ''].filter(Boolean).join(' · ');
         sel.appendChild(el('option', { value: id, text: label }));
       });
       if (keep && Store.exists(keep)) sel.value = keep;
       $('#rosterNote').textContent = ids.length
         ? `명단에 ${ids.length}명이 있습니다. 이 브라우저에만 저장되어 있습니다.`
-        : '아직 저장된 학생이 없습니다. 동의 체크 후 이름을 넣고 [명단에 추가]를 누르세요.';
+        : '아직 저장된 학생이 없습니다. 위에서 새 로드맵을 만들어 보세요.';
     }
     refreshList();
     refreshProfileList = refreshList;
@@ -187,8 +195,8 @@
       S.profile = p;
       S.major = null; S.program = null;
       $('#designOut').innerHTML = '';
-      nameOk.checked = true; syncConsent();
-      nameIn.value = p.studentName || id;
+      nameOk.checked = !!p.nameConsent; syncConsent();
+      if (p.nameConsent) nameIn.value = p.studentName || id;
       applyEntry(p.entryGrade);
       S.selected = new Set(p.chosenSubjects || []);
       S.taken = new Set(p.takenSubjects || []);
@@ -199,7 +207,7 @@
       S.sections = (p.record && p.record.sections) || null;
       renderGrades();
       renderRecordEditor();
-      banner('info', msg || `'${p.studentName || id}' 학생을 불러왔습니다.`, p.schoolName ? `학교: ${p.schoolName}` : '');
+      if (msg !== false) banner('info', msg || `'${p.studentName || id}' 학생을 불러왔습니다.`, p.schoolName ? `학교: ${p.schoolName}` : '');
       if (want.schoolPath) await selectSchoolByPath(want.schoolPath, want.trackId);
       if (want.majorId) await selectMajor(want.majorId, { restoring: true });
       if (want.programId) await selectProgram(want.programId, { restoring: true });
@@ -246,8 +254,8 @@
     if (S.profile) S.profile.entryGrade = g;
     $$('#entrySeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.entry) === g));
     $('#entryDesc').textContent = g === 2
-      ? '2·3학년 전체를 백지에서 설계합니다. 권장 이수경로를 처음부터 제안합니다.'
-      : '2학년에 이수한 과목을 먼저 입력해 고정하고, 남은 3학년 선택지 안에서만 설계합니다.';
+      ? '2·3학년 과목을 모두 새로 짭니다.'
+      : '2학년 때 들은 과목을 먼저 고정하고, 3학년 과목만 고릅니다.';
   }
 
   /* ===========================================================
@@ -327,7 +335,7 @@
     if (S.profile) {
       S.profile.schoolId = data.schoolId; S.profile.schoolName = data.name; S.profile.schoolPath = path;
     }
-    $('#hSchool').textContent = `🏫 ${data.name}` + (data.region ? ` · ${data.region.sido} ${data.region.sigungu}` : '');
+    $('#hSchool').textContent = `${data.name}` + (data.region ? ` · ${data.region.sido} ${data.region.sigungu}` : '');
     const pv = data.provenance || {};
     $('#schoolNote').innerHTML = `편제 출처: ${provLine(pv.curriculum)}<br>학업성취 출처: ${provLine(pv.achievement)}<br>유형: <b>${esc(data.schoolType || '미기재')}</b>`;
     $('#schoolBody').hidden = false;
@@ -372,7 +380,7 @@
       const pool = el('div', { class: 'pool' });
       (p.options || []).forEach(o => {
         const chip = el('span', { class: 'pill cat-' + Core.normCat(o.category), title: `${o.area} · ${o.category} · ${o.credits || '?'}학점` });
-        chip.style.borderLeft = '4px solid';
+        chip.style.borderLeftWidth = '4px';   // 색은 cat-* 구분색을 그대로 쓴다
         chip.textContent = o.subject;
         pool.appendChild(chip);
       });
@@ -553,7 +561,7 @@
     if (strong.length) out.push(`<b>강점 축</b> — ${esc(strong.join('·'))} 교과의 학교 평균이 일반고 참조군보다 높습니다. 이 교과에서 세특의 깊이를 만들면 학업역량이 가장 잘 드러납니다.`);
     if (weak.length) out.push(`<b>보완 축</b> — ${esc(weak.join('·'))} 교과 평균이 참조군보다 낮습니다. 이는 <u>학생 개인의 성취가 아니라 학교 평균</u>이며, 같은 등급이라도 학교 맥락에서 읽힌다는 뜻입니다. 해당 교과에서 도전적인 과목을 이수하고 탐구로 보완하세요.`);
     if (m.elective23 != null && jasa.elective23 != null && m.elective23 < jasa.elective23 * 0.6)
-      out.push(`<b>선택과목 폭</b> — 자사고 참조군 대비 개설 선택과목 규모가 작습니다. 학교에 없는 과목은 공동교육과정·온라인학교로 이수하고, STEP 5에서 직접 추가해 설계에 반영하세요.`);
+      out.push(`<b>선택과목 폭</b> — 자사고 참조군 대비 개설 선택과목 규모가 작습니다. 학교에 없는 과목은 공동교육과정·온라인학교로 이수하고, [과목] 화면에서 직접 추가해 설계에 반영하세요.`);
     if (!pro.length)
       out.push(`<b>전문교과</b> — 고급·실험·과제연구 과목 개설이 확인되지 않습니다. 미개설은 감점 요인이 아니지만, 이공·의약 계열이라면 개인 심화탐구나 R&E로 대체 근거를 만드는 편이 유리합니다.`);
     out.push(`※ 위 수치는 <b>학교 평균</b>입니다. 개인 성적이 아니며, 특정 대학의 합격 가능성을 뜻하지 않습니다.`);
@@ -730,7 +738,7 @@
     persist('계열 선택', data.name);
     // 계열 없이 먼저 진단했다면, 계열 정보를 반영해 다시 진단할 수 있게 안내
     if (S.diagnosis && !S.diagnosis.majorApplied) {
-      banner('info', '희망 계열이 정해졌습니다.', 'STEP 3에서 [진단 실행]을 한 번 더 누르면 전공 적합성까지 반영해 다시 진단합니다.');
+      banner('info', '희망 계열이 정해졌습니다.', '[생기부 진단] 화면에서 [진단 실행]을 한 번 더 누르면 전공 적합성까지 반영해 다시 진단합니다.');
       S.diagnosis.majorApplied = true;
     }
   }
@@ -793,7 +801,7 @@
     const rn = $('#roadNote');
     if (rn) rn.innerHTML = S.program
       ? '위 배치는 <b>내 학교 편제표에 실제 개설된 학년</b> 기준입니다. 학기(1·2학기) 세부 배치는 학교 운영에 따라 달라질 수 있습니다.'
-      : '학기 배치는 학교 운영에 따라 달라질 수 있는 <b>권장안</b>입니다. 실제 개설은 STEP 2의 편제표를 따릅니다.';
+      : '학기 배치는 학교 운영에 따라 달라질 수 있는 <b>권장안</b>입니다. 실제 개설은 [우리 학교] 화면의 편제표를 따릅니다.';
 
     if (S.program && S.track) {
       const core = keySet(S.program.coreSubjects || []);
@@ -982,7 +990,7 @@
     const hintMajor = $('#gapHintMajor'), banner2 = $('#gapBanner');
     if (hintMajor) hintMajor.innerHTML = gaps.length
       ? `<div class="gapbanner"><b>학생부 진단 보완점</b> — 아래 계열·학과 설계에 이 보완점이 반영됩니다.<div>${chips}</div></div>`
-      : `<div class="note">③ 생기부 진단을 먼저 하면, 진단에서 나온 보완점이 이 설계에 반영됩니다. (진단 없이도 설계는 가능합니다.)</div>`;
+      : `<div class="note">생기부 진단을 하면 부족한 부분을 채우는 과목을 함께 표시해 드립니다. 하지 않아도 괜찮습니다.</div>`;
     if (banner2) banner2.innerHTML = gaps.length
       ? `<div class="gapbanner"><b>보완점 반영 중</b> — <span class="tag-gap">보완</span> 표시가 붙은 과목은 진단에서 부족했던 부분을 메워 줍니다. 탐구 주제도 해당 유형을 우선 보여 줍니다.<div>${chips}</div></div>`
       : '';
@@ -1104,12 +1112,18 @@
         const b = el('span', {
           class: 'opt' + (S.selected.has(o.subject) ? ' sel' : '') + (rec ? ' rec' : '') + (lvl === 'core' ? ' core' : '') + (gt.length ? ' gapfill' : ''),
           title: `${o.area} · ${o.category} · ${o.credits || 3}학점` + (gt.length ? ` · 보완: ${gt.join('·')}` : ''),
+          role: 'button', tabindex: '0', 'aria-pressed': String(S.selected.has(o.subject)), dataset: { sub: o.subject },
         });
+        b.onkeydown = e => {
+          if (e.target !== b || (e.key !== 'Enter' && e.key !== ' ')) return;
+          e.preventDefault(); b.click();
+          const again = $$('#builder .opt').find(n => n.dataset.sub === o.subject); if (again) again.focus();
+        };
         b.appendChild(document.createTextNode(o.subject));
         b.appendChild(el('span', { class: 'tag', text: o.category.replace('선택', '').replace('과목', '') }));
         gt.forEach(t => b.appendChild(el('span', { class: 'tag-gap', text: '보완:' + t })));
         if (hasTopics(o.subject)) {
-          const r = el('span', { class: 'rbtn', title: '탐구 주제·설계 보기', text: '🔎' });
+          const r = el('span', { class: 'rbtn', title: '탐구 자료 보기', 'aria-label': o.subject + ' 탐구 자료 보기', role: 'button', text: 'ⓘ' });
           r.onclick = e => { e.stopPropagation(); openResearch(o.subject); };
           b.appendChild(r);
         }
@@ -1173,10 +1187,11 @@
       builder.appendChild(g);
     }
 
-    $('#designCtx').textContent = '· ' + [
-      ctxName() + (ctxIsProgram() ? '' : ' (계열 단위 설계)'),
-      S.school ? S.school.name : '',
-      ((S.profile && S.profile.entryGrade) || 2) + '학년 진입',
+    const pc = pickCounts();
+    $('#pickCount').innerHTML = `<b>${pc.picked}</b>${pc.need ? ` / ${pc.need}` : ''}과목 골랐어요`;
+    $('#designCtx').textContent = [
+      ctxName() + (ctxIsProgram() ? '' : ' 계열'),
+      ((S.profile && S.profile.entryGrade) || 2) + '학년 준비',
       (S.taken.size ? '2학년 이수 ' + S.taken.size + '과목 고정' : ''),
     ].filter(Boolean).join(' · ');
 
@@ -1187,7 +1202,7 @@
         const b = el('div', { class: 'banner info', style: 'margin-top:14px' });
         b.appendChild(el('div', { html:
           `지금은 <b>${esc(S.major.name)} 계열 단위</b>로 설계 중입니다. ` +
-          `④ 단계에서 세부 학과(${n}개)를 고르면 <b>학과 전용 탐구 주제</b>가 더해져 과목별 배정이 정밀해집니다.` }));
+          `[희망 학과] 화면에서 학과(${n}개)를 고르면 <b>학과 전용 탐구 주제</b>가 더해져 과목별 배정이 정밀해집니다.` }));
         const go2 = el('button', { class: 'btn ghost sm', type: 'button', text: '학과 고르러 가기', style: 'margin-left:auto' });
         go2.onclick = () => go('major');
         b.appendChild(go2);
@@ -1385,7 +1400,7 @@
       const r = S.research && S.research.subjects && S.research.subjects[subject];
       if (!r) return null;   // 사유별 안내는 renderDesignOut에서 묶어서 처리
       const box = el('div', { class: 'inq' });
-      box.appendChild(el('div', { class: 'htitle', html: `<h4>🔬 ${esc(subject)} — ${esc(r.subtitle || '탐구 자료')}</h4>` }));
+      box.appendChild(el('div', { class: 'htitle', html: `<h4>${esc(subject)} — ${esc(r.subtitle || '탐구 자료')}</h4>` }));
       (r.topics || []).forEach(t => box.appendChild(el('div', { class: 'topic', text: t })));
       if (r.design) box.appendChild(el('div', { class: 'fld2', html: r.design }));
       const btn = el('button', { class: 'btn ghost sm', type: 'button', text: '도서·논문 보기', style: 'margin-top:10px' });
@@ -1396,8 +1411,8 @@
     const t = tf.topic;
     const box = el('div', { class: 'inq', dataset: { sub: subject } });
     const head = el('div', { class: 'htitle' });
-    head.appendChild(el('h4', { text: `🔬 ${subject} — ${t.title}` }));
-    const re = el('button', { class: 'btn ghost sm regen', type: 'button', text: `🔄 다른 주제 (${tf.idx + 1}/${tf.len})` });
+    head.appendChild(el('h4', { text: `${subject} — ${t.title}` }));
+    const re = el('button', { class: 'btn ghost sm regen', type: 'button', text: `다른 주제 (${tf.idx + 1}/${tf.len})` });
     re.onclick = () => {
       S.topicIdx[subject] = (S.topicIdx[subject] || 0) + 1;
       renderDesignOut(); persist(null);
@@ -1417,12 +1432,12 @@
         text: `이 과목의 탐구 영역(${areaOf(subject)}) 주제가 이미 다른 과목에 배정되어, ${tf.area} 영역 주제를 가져왔습니다. 과목과의 연결 고리는 세특에서 직접 만들어야 합니다.` }));
     /* ★ 업로드한 학생부에 이 과목 기록이 있으면, 새 주제가 아니라 '이어지는 심화 탐구'로 제시한다 */
     if (note) box.appendChild(el('div', { class: 'linkbox', html:
-      `<b>📎 학생부에 남은 이 과목의 활동</b>
+      `<b>학생부에 남은 이 과목의 활동</b>
        <div class="q">“${esc(note.slice(0, 220))}${note.length > 220 ? '…' : ''}”</div>
        <b>→ 이어서 할 심화 탐구</b> ${deepenLine(note)}
        <div class="note" style="margin-top:6px">세특에는 <b>“…에서 나아가 ~”</b>처럼 앞 활동과의 연결을 드러내 주세요. 같은 주제를 처음부터 다시 시작한 것처럼 쓰면 후속 탐구로 읽히지 않습니다.</div>` }));
     box.appendChild(el('div', { class: 'fld2', html: `<b>배경·동기</b> ${esc(t.background)}` }));
-    box.appendChild(el('div', { class: 'fld2', html: `<b>핵심 질문</b> ${esc(t.question)}` }));
+    box.appendChild(el('div', { class: 'fld2 q1', html: `<b>핵심 질문</b> ${esc(t.question)}` }));
     const m = el('div', { class: 'fld2', html: '<b>탐구 방법</b>' });
     const ol = el('ol');
     (t.method || []).forEach(x => ol.appendChild(el('li', { text: x })));
@@ -1431,6 +1446,11 @@
     box.appendChild(el('div', { class: 'fld2', html: `<b>예상 산출물</b> ${esc(t.output)}` }));
     box.appendChild(el('div', { class: 'fld2', html: `<b>세특 연결</b> ${esc(t.setuk)}` }));
     box.appendChild(el('div', { class: 'fld2', html: `<b>심화·확장</b> ${esc(t.extend)}` }));
+    /* 목록에서는 핵심 질문까지만 보이고, 누르면 방법·산출물까지 펼친다 (주제를 바꿔도 펼친 상태는 유지) */
+    const tg = el('button', { class: 'fold-btn', type: 'button' });
+    const sync = () => { const on = openInq.has(subject); box.classList.toggle('open', on); tg.textContent = on ? '접기' : '탐구 방법까지 보기'; tg.setAttribute('aria-expanded', String(on)); };
+    tg.onclick = () => { openInq.has(subject) ? openInq.delete(subject) : openInq.add(subject); sync(); };
+    sync(); box.appendChild(tg); box.classList.add('fold');
     return box;
   }
 
@@ -1460,31 +1480,54 @@
     $('#panePick').hidden = pane !== 'pick';
     $('#paneInq').hidden = pane !== 'inq';
     $$('#designTabs button').forEach(b => { const on = b.dataset.pane === pane; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    refreshSteps();
+    window.scrollTo(0, 0);
   }
+  /* 이번에 골라야 하는 과목 수와 고른 수 */
+  function pickCounts() {
+    const { design } = phasesInScope();
+    return {
+      need: design.reduce((n, ph) => n + (ph.requiredPickCount || 0), 0),
+      picked: design.reduce((n, ph) => n + (ph.options || []).filter(o => S.selected.has(o.subject)).length, 0),
+    };
+  }
+  /* 과목의 편제표 정보(교과·구분·학점)와 홈에서 쓰는 교과 묶음 */
+  function subjectMeta(sub) {
+    for (const ph of (S.track && S.track.phases) || []) { const o = (ph.options || []).find(x => x.subject === sub); if (o) return o; }
+    return null;
+  }
+  function areaGroup(sub) {
+    const a = String((subjectMeta(sub) || {}).area || '');
+    return ['국어', '수학', '영어', '사회', '과학'].find(k => a.includes(k)) || (/역사|도덕|윤리/.test(a) ? '사회' : /외국어|한문/.test(a) ? '제2외국어' : /체육|예술|음악|미술/.test(a) ? '예체능' : /정보|기술|가정/.test(a) ? '정보' : '기타');
+  }
+  const openInq = new Set();   // 펼쳐 둔 탐구 카드
   let homeCol = 0;
   function renderHome() {
     const p = S.profile || {}, grid = $('#homeGrid'), tabs = $('#homeTabs');
     grid.innerHTML = ''; tabs.innerHTML = '';
     $('#homeTitle').textContent = S.program ? S.program.name : (S.major ? S.major.name + ' (세부 학과 미정)' : '희망 학과를 아직 정하지 않았습니다');
-    $('#homeSub').textContent = [p.studentName || p.studentKey, S.school && S.school.name, S.track && S.track.label, p.entryGrade && p.entryGrade + '학년 진입'].filter(Boolean).join(' · ');
+    $('#homeSub').textContent = [p.studentName, S.track && S.track.label, p.entryGrade && p.entryGrade + '학년 준비'].filter(Boolean).join(' · ');
 
     /* 탐구 주제는 [탐구 설계]에서 만든 카드에서 읽는다 — 주제 배정 규칙을 두 군데 두지 않기 위함 */
     const topics = {};
     $$('#designOut .inq[data-sub]').forEach(b => { const h = $('h4', b); if (h) topics[b.dataset.sub] = h.textContent.split(' — ').slice(1).join(' — '); });
 
     const { design, taken } = phasesInScope();
-    const need = design.reduce((n, ph) => n + (ph.requiredPickCount || 0), 0);
-    const picked = design.reduce((n, ph) => n + (ph.options || []).filter(o => S.selected.has(o.subject)).length, 0);
+    const { need, picked } = pickCounts();
     const nTopic = Object.keys(topics).length;
     const openStep = st => { go(st.key); if (st.key === 'design') showDesignPane(st.pane || 'pick'); };
     const steps = [
       { key: 'school', label: '학교', done: !!S.school, next: '학교 고르기' },
-      { key: 'major', label: '계열·학과', done: !!S.program, part: !!S.major && !S.program, next: '희망 학과 정하기' },
+      { key: 'major', label: S.program ? '학과' : '학과 정하기', done: !!S.program, part: !!S.major && !S.program, next: '희망 학과 정하기' },
       { key: 'design', label: need ? `과목 ${picked}/${need}` : `과목 ${picked}`, done: need ? picked >= need : picked > 0, part: picked > 0,
         next: need ? `과목 ${need - picked}개 더 고르기` : '과목 고르기' },
-      { key: 'design', pane: 'inq', label: `탐구 ${nTopic}`, done: nTopic > 0, next: '탐구 설계 만들기' },
+      { key: 'design', pane: 'inq', label: `탐구 ${nTopic}`, done: nTopic > 0, next: '탐구 주제 만들기' },
       { key: 'record', label: '생기부 진단', done: !!S.diagnosis, optional: true },
     ];
+    const pct = need ? Math.min(100, Math.round(picked / need * 100)) : 0;
+    $('#homeMeter').innerHTML = need
+      ? `<p><b>${picked}</b><span>/ ${need}과목</span></p><div class="track" role="progressbar" aria-label="고른 과목" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${picked}"><i style="width:${pct}%"></i></div>`
+      : `<p><b>${picked}</b><span>과목 골랐어요</span></p>`;
     const prog = $('#homeProg'); prog.innerHTML = '';
     steps.forEach(st => {
       const li = el('li', { class: st.done ? 'done' : st.part ? 'part' : '' });
@@ -1494,8 +1537,14 @@
     const nx = steps.find(st => !st.done && !st.optional);
     const nb = $('#homeNext'); nb.innerHTML = '';
     nb.appendChild(nx
-      ? el('button', { class: 'btn', type: 'button', text: '다음: ' + nx.next + ' →', onclick: () => openStep(nx) })
-      : el('button', { class: 'btn', type: 'button', text: '리포트 보기 →', onclick: () => go('report') }));
+      ? el('button', { class: 'btn', type: 'button', text: nx.next, onclick: () => openStep(nx) })
+      : el('button', { class: 'btn', type: 'button', text: '리포트 보기', onclick: () => go('report') }));
+
+    /* 우리 학교에 없는 핵심 과목 — 로드맵이 비거나 얇은 이유를 바로 알 수 있게 한다 */
+    const off = offeredSet(), miss = ((S.program && S.program.coreSubjects) || []).filter(x => !hasSub(off, x) && !S.manual.includes(x));
+    const mb = $('#homeMiss'); mb.hidden = !miss.length;
+    mb.innerHTML = miss.length ? `<p><b>우리 학교에 없는 핵심 과목</b> ${esc(miss.join(', '))}</p>` +
+      `<p class="note">공동교육과정이나 온라인학교에서 들을 수 있는지 학교에 물어보세요. 듣기로 했다면 [과목] 화면 아래에서 직접 추가할 수 있습니다.</p>` : '';
 
     const cols = [];
     taken.forEach(ph => cols.push({ ph, label: ph.label, items: [...S.taken], done: true }));
@@ -1509,26 +1558,33 @@
         text: c.ph && c.ph.grade ? c.ph.grade + '학년' : c.manual ? '직접 추가' : c.label, onclick: () => { homeCol = i; renderHome(); } }));
       const col = el('section', { class: 'hcol' + (on ? ' on' : '') + (c.done ? ' past' : '') });
       const req = c.ph && c.ph.requiredPickCount;
-      col.appendChild(el('h3', { html: `${esc(c.label)}<span>${c.done ? '이수 완료' : req ? `${c.items.length} / ${req}과목` : c.items.length + '과목'}</span>` }));
+      /* 같은 학년 구간이 하나뿐이면 "2학년"만, 여러 개면 편제표 이름을 그대로 쓴다 */
+      const only = c.ph && c.ph.grade && cols.filter(x => x.ph && x.ph.grade === c.ph.grade).length === 1;
+      col.appendChild(el('h3', { title: c.label, html: `${esc(only ? c.ph.grade + '학년' : c.label)}<span>${c.done ? '이수 완료' : req ? `${c.items.length} / ${req}과목` : c.items.length + '과목'}</span>` }));
       const ul = el('ul');
       c.items.forEach(sub => {
         const lvl = recLevel(sub), gt = c.done ? [] : gapTagsFor(sub);
-        const li = el('li', { class: lvl || '' });
-        li.appendChild(el('div', { class: 'hs', html: (lvl === 'core' ? '<i title="학과 핵심">★</i>' : lvl ? '<i title="계열 권장">☆</i>' : '<i></i>') +
-          `<b>${esc(sub)}</b>` + gt.map(t => `<span class="tag-gap">보완:${esc(t)}</span>`).join('') }));
-        if (topics[sub]) li.appendChild(el('div', { class: 'ht', text: '탐구 · ' + topics[sub] }));
+        const li = el('li', { class: lvl || '', role: 'button', tabindex: '0', dataset: { sub } });
+        const area = areaGroup(sub);
+        li.appendChild(el('i', { class: 'g k-' + area, 'aria-hidden': 'true', text: area === '제2외국어' ? '외' : area[0] }));
+        li.appendChild(el('div', { class: 'hs', html: `<b>${esc(sub)}</b>` + (lvl === 'core' ? '<em>핵심</em>' : '') +
+          gt.map(t => `<span class="tag-gap">보완 ${esc(t)}</span>`).join('') }));
+        if (topics[sub]) li.appendChild(el('div', { class: 'ht', text: topics[sub] }));
+        const open = () => window.AppShell && window.AppShell.openSubject(sub, { past: c.done });
+        li.onclick = open;
+        li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
         ul.appendChild(li);
       });
-      if (!c.items.length) ul.appendChild(el('li', { class: 'empty', text: c.done ? '이수 과목을 아직 입력하지 않았습니다' : '아직 고른 과목이 없습니다' }));
+      if (!c.items.length) ul.appendChild(el('li', { class: 'empty', text: c.done ? '들은 과목을 아직 고르지 않았습니다' : S.program ? '이 학과에 맞춰 추천할 과목이 우리 학교에는 없습니다. 관심 있는 과목을 직접 골라 주세요.' : '아직 고른 과목이 없습니다' }));
       col.appendChild(ul);
       if (!c.done && !c.manual && req && c.items.length < req)
-        col.appendChild(el('button', { class: 'more', type: 'button', text: `＋ 과목 ${req - c.items.length}개 더 고르기`, onclick: () => { go('design'); showDesignPane('pick'); } }));
+        col.appendChild(el('button', { class: 'more', type: 'button', text: `과목 ${req - c.items.length}개 더 고르기`, onclick: () => { go('design'); showDesignPane('pick'); } }));
       grid.appendChild(col);
     });
     renderSnaps();
-    $('#homeNote').innerHTML = '★ 학과 핵심 · ☆ 계열 권장 · <span class="tag-gap">보완</span> 진단에서 부족했던 부분을 메우는 과목. ' +
-      '학교 편제가 <b>학년 단위</b>라 학기(1·2학기) 배치는 나누지 않습니다. 실제 학기 배치는 학교 운영에 따릅니다.' +
-      (nTopic ? '' : ' 탐구 주제는 [과목·탐구 → 탐구 설계]에서 만들면 여기에 함께 보입니다.');
+    $('#homeNote').innerHTML = '<mark>형광펜</mark> 표시는 이 학과의 핵심 과목입니다. 과목을 누르면 탐구 주제를 볼 수 있어요. ' +
+      '우리 학교 편제표가 <b>학년 단위</b>라 1·2학기는 나누지 않았습니다.' +
+      (nTopic ? '' : ' 탐구 주제는 [탐구] 화면에서 만들 수 있습니다.');
   }
 
   /* ===========================================================
@@ -1669,7 +1725,7 @@
         (S.program
           ? `<b>${esc(S.program.name)}</b>의 검증된 탐구 주제가 현재 <b>${poolSize}개</b>뿐이라, 위에 이미 배정한 주제와 겹치지 않는 주제가 남지 않았습니다. ` +
             `같은 주제를 여러 과목에 반복해 붙이면 세특이 중복되어 오히려 불리하므로 비워 둡니다.<br>` +
-            `각 과목 카드의 <b>🔄 다른 주제</b>로 조합을 바꿔 보거나, 위 주제 중 하나를 <b>이 과목의 성취기준 관점에서</b> 다시 잡아 주세요.`
+            `각 과목 카드의 <b>다른 주제</b>로 조합을 바꿔 보거나, 위 주제 중 하나를 <b>이 과목의 성취기준 관점에서</b> 다시 잡아 주세요.`
           : `학과를 선택하면 학과 전용 주제 풀로 더 많은 과목에 배정할 수 있습니다.`) +
         `</p>` }));
     }
@@ -2048,7 +2104,7 @@
         renderTracks(t.trackId); renderCurriculum(); renderCreditPlan();
         if (S.major) rebuildSelectionForCareer(t.label);
         persist('과정 변경', t.label);
-        banner('info', `${t.label} 편제로 바꿨습니다.`, '② 내 학교 화면의 편제표와 ⑤ 과목 설계가 이 과정 기준으로 다시 그려집니다.', { replaceKey: 'curr' });
+        banner('info', `${t.label} 편제로 바꿨습니다.`, '[우리 학교] 편제표와 [과목] 화면이 이 과정 기준으로 다시 그려집니다.', { replaceKey: 'curr' });
         checkCurriculum();
       };
       box.appendChild(btn);
@@ -2408,7 +2464,7 @@
     if ((d.gaps || []).length) {
       box.appendChild(el('div', { class: 'sec-title', style: 'margin-top:20px', text: '이후 설계에 반영될 보완점' }));
       const gb = el('div', { class: 'gapbanner' });
-      gb.appendChild(el('div', { html: '<b>아래 보완점이 ④ 계열·⑤ 과목 설계에 자동 반영됩니다.</b>' }));
+      gb.appendChild(el('div', { html: '<b>아래 보완점이 과목과 탐구 추천에 자동으로 반영됩니다.</b>' }));
       d.gaps.forEach(g => {
         gb.appendChild(el('div', { class: 'evd gap', style: 'margin-top:8px', html:
           `<b>${esc(g.label)}</b> — ${esc(g.why)}<span class="q">보완 방향: ${esc(g.hint)}</span>` }));
@@ -2471,7 +2527,7 @@
     cover.appendChild(el('h1', { text: '진로·선택과목 설계 리포트' }));
     cover.appendChild(el('div', { class: 'meta', html:
       `${esc(school ? school.name : '학교 미선택')} · ${esc(major ? major.name : '계열 미선택')}<br>` +
-      `${p.entryGrade ? p.entryGrade + '학년 진입' : ''} · 작성일 ${todayKST()} · 학생 <span class="idchip">${esc(p.studentName || p.studentKey || '-')}</span>` }));
+      `${p.entryGrade ? p.entryGrade + '학년 준비' : ''} · 작성일 ${todayKST()} · 학생 <span class="idchip">${esc(p.studentName || '이름 없음')}</span>` }));
     r.appendChild(cover);
 
     /* 1. 학교 편제 요약 */
@@ -2579,7 +2635,7 @@
 
     /* 4. 생기부 진단 */
     r.appendChild(el('h2', { text: '5. 학교생활기록부 진단' }));
-    if (!d) r.appendChild(el('p', { text: '생기부 진단을 수행하지 않았습니다. (STEP 3에서 진행할 수 있습니다)' }));
+    if (!d) r.appendChild(el('p', { text: '생기부 진단을 수행하지 않았습니다. ([생기부 진단] 화면에서 진행할 수 있습니다)' }));
     else {
       /* 축마다 강점과 보완점을 나눠 적는다. 보완점이 없으면 그 칸은 쓰지 않는다. */
       d.axes.forEach(a => {
@@ -2683,12 +2739,12 @@
     /* 7. 다음 액션 */
     r.appendChild(el('h2', { text: '8. 다음 액션 체크리스트' }));
     const acts = [];
-    if (!S.selected.size) acts.push('STEP 5에서 학기별 선택 과목을 확정한다.');
+    if (!S.selected.size) acts.push('[과목] 화면에서 학기별 선택 과목을 확정한다.');
     if (major) {
       const miss = missingRec();
       if (miss.length) acts.push(`미확보 권장 과목(${miss.slice(0, 4).join(', ')}${miss.length > 4 ? ' 외' : ''})의 개설 여부를 담당 선생님께 확인한다.`);
     }
-    if (!d) acts.push('생기부를 STEP 3에 넣어 3축 진단을 받는다.');
+    if (!d) acts.push('생기부를 [생기부 진단] 화면에 넣어 3축 진단을 받는다.');
     else {
       d.axes.forEach(a => a.gap.slice(0, 1).forEach(g => acts.push(`[${a.key}] ${g.text}`)));
     }
@@ -2726,7 +2782,10 @@
   /* Expert-Course 연결(bridge.js)용 — 상태와 몇 개 함수만 연다 */
   global_expose();
   function global_expose() {
-    window.JinroHost = { S, go, persist, renderBuilder: () => renderBuilder(), banner };
+    window.JinroHost = { S, go: s => go(s), persist, renderBuilder: () => renderBuilder(), banner,
+      loadProfile: (p, msg) => loadProfile(p, msg), autoSelect: () => autoSelectRecommended(), renderHome: () => renderHome(),
+      renderDesign: () => renderDesignOut({ silent: true }), showPane: p => showDesignPane(p), openResearch: n => openResearch(n),
+      recLevel: x => recLevel(x), subjectMeta, areaGroup };
     const rb = renderBuilder, rr = renderReport, g = go;
     renderBuilder = function () { rb.apply(this, arguments); if (window.JinroBridge) window.JinroBridge.onBuilder(S); };
     renderReport = function () { rr.apply(this, arguments); if (window.JinroBridge) window.JinroBridge.onReport(S); };
@@ -2743,7 +2802,8 @@
   async function boot() {
     setTheme(Store.theme.get());
     $$('#themeSeg button').forEach(b => b.onclick = () => setTheme(b.dataset.t));
-    $$('#steps button').forEach(b => b.onclick = () => go(b.dataset.step));
+    $$('#steps button[data-step]').forEach(b => b.onclick = () => go(b.dataset.step));
+    $('#steps button[data-go="inq"]').onclick = () => { go('design'); $('#designTabs button[data-pane="inq"]').click(); };
     $('#mClose').onclick = closeModal;
     $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
@@ -2807,6 +2867,7 @@
     applyEntry(2);
     renderGapBanners();
     go('start');
+    if (window.AppShell) await window.AppShell.ready();
   }
 
   async function loadSubjectMap() {

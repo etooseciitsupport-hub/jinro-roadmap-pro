@@ -506,7 +506,7 @@
       if (dep.n) ev.push({ text: `후속·심화 탐구의 흔적이 확인됩니다 (${dep.hits.slice(0, 4).join('·')}). 하나의 주제를 끝까지 밀고 간 서사는 평가에서 가장 높게 읽힙니다.`, quote: snippet(setuk, dep.hits[0]) });
       else gap.push({ text: '단발성 탐구는 있으나 "후속 탐구·심화"로 이어진 기록이 보이지 않습니다. 한 주제를 2·3학년에 걸쳐 발전시키는 설계를 권합니다.' });
       if (advanced.length) ev.push({ text: `위계가 높은 과목을 이수(예정)합니다: ${advanced.slice(0, 6).join(', ')}. 도전 수준이 드러납니다.` });
-      else gap.push({ text: '진로선택·심화 과목의 이수가 확인되지 않습니다. STEP 4에서 위계 상위 과목을 넣을 수 있는지 확인해 보세요.' });
+      else gap.push({ text: '진로선택·심화 과목의 이수가 확인되지 않습니다. [과목] 화면에서 위계 상위 과목을 넣을 수 있는지 확인해 보세요.' });
       axes.push({ key: '학업역량', sub: '학업성취도 · 학업태도 · 탐구력', ev, gap,
         level: score([inq.n >= 6, dep.n >= 1, advanced.length >= 2]) });
     }
@@ -525,7 +525,7 @@
       if (kwHit.n) ev.push({ text: `기록 전반에서 계열 관련 키워드가 ${kwHit.n}회 확인됩니다 (${kwHit.hits.slice(0, 8).join('·')}).`, quote: snippet(setuk.concat(acts), kwHit.hits[0]) });
       else gap.push({ text: '진로와 직접 연결되는 키워드가 기록에서 확인되지 않습니다. 탐구 주제 자체를 진로 쪽으로 좁히는 편이 좋습니다.' });
       if (reading.length) ev.push({ text: `독서활동 기록 ${reading.length}건이 확인됩니다. 세특의 탐구와 독서가 한 줄기로 이어지면 진로역량이 강하게 읽힙니다.`, quote: reading[0] ? reading[0].slice(0, 110) : null });
-      else gap.push({ text: '독서 기록이 확인되지 않습니다. 탐구 주제와 연결된 도서를 STEP 4의 과목별 카드에서 확인해 채워 보세요.' });
+      else gap.push({ text: '독서 기록이 확인되지 않습니다. 탐구 주제와 연결된 도서를 [과목] 화면의 과목별 카드에서 확인해 채워 보세요.' });
       axes.push({ key: '진로역량', sub: '전공 관련 교과 이수 · 진로 탐색 활동', ev, gap,
         level: score([matchedRec.length >= Math.max(3, rec.length * 0.4), kwHit.n >= 3, reading.length >= 1]) });
     }
@@ -629,7 +629,7 @@
     if (inRecordNotOffered.length) out.push({ kind: 'info', text: `기록에는 있으나 현재 선택한 과정의 편제표에서 확인되지 않는 과목: ${inRecordNotOffered.slice(0, 8).join(', ')} — 1학년 공통과목이거나 과정(트랙)이 다를 수 있습니다.` });
 
     const ach = school.achievement;
-    if (ach && ach.byGrade) out.push({ kind: 'info', text: '학교알리미 공시 학업성취(교과군 원점수평균·성취도 분포)를 STEP 2에서 함께 확인할 수 있습니다. 개인 성적이 아닌 학교 평균이므로 상대 위치 참고용입니다.' });
+    if (ach && ach.byGrade) out.push({ kind: 'info', text: '학교알리미 공시 학업성취(교과군 원점수평균·성취도 분포)를 [우리 학교] 화면에서 함께 확인할 수 있습니다. 개인 성적이 아닌 학교 평균이므로 상대 위치 참고용입니다.' });
     else out.push({ kind: 'none', text: '이 학교의 학업성취 공시 데이터가 입력되어 있지 않습니다 (데이터 미입력).' });
 
     return out;

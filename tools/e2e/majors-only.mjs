@@ -24,7 +24,7 @@ for (const m of ['eng','nat','soc','hum']) {
   const sel = await p.locator('#selList span').allTextContents();
   const badSel = sel.filter(c => isSci ? (HUMSOC.test(c) && !SCI.test(c)) : SCI.test(c));
   await p.click('#genDesign'); await p.waitForTimeout(500);
-  const cards = (await p.locator('#designOut .inq h4').allTextContents()).filter(t=>t.includes('🔬'));
+  const cards = (await p.locator('#designOut .inq h4').allTextContents()).filter(t=>t.includes(' — '));
   console.log(`\n■ ${m} (학과 미선택) 펼친목록 ${near.length} / 선택 ${sel.length} / 카드 ${cards.length}`);
   console.log('   목록 위반:', bad.length ? bad.map(x=>x.split(/[진일융공]/)[0].trim()).join(', ') : '없음');
   console.log('   선택 위반:', badSel.length ? badSel.join(', ') : '없음');

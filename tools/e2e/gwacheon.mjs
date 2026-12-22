@@ -66,11 +66,11 @@ async function run({ trackIdx, field, programText, entry, tag, first }) {
   await page.waitForTimeout(800);
 
   const names = (await page.locator('#builder .opt.sel').allTextContents())
-    .map(s => clean(s).replace(/(진로|일반|공통|융합)🔎?$/, '').replace(/🔎$/, ''));
+    .map(s => clean(s).replace(/(진로|일반|공통|융합)ⓘ?$/, '').replace(/ⓘ$/, ''));
   await page.click('#genDesign');
   await page.waitForTimeout(1000);
   const cards = await page.locator('#designOut .inq').count();
-  const exhausted = clean(await page.locator('#designOut .redesign h4').first().textContent().catch(() => ''));
+  const exhausted = clean(await page.locator('#designOut .redesign h4').first().textContent({ timeout: 200 }).catch(() => ''));
 
   const L = `[${trackLabels[trackIdx]} / ${pickedProgram}] ${entry}학년 진입`;
   log(`${L} · 개설 과목 표시`, await page.locator('#builder .opt').count());

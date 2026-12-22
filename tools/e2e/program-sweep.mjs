@@ -4,7 +4,7 @@
         node tools/e2e/program-sweep.mjs <학교검색어> <진입학년> <과정번호>
    예:  node tools/e2e/program-sweep.mjs 경기고 2 0
         node tools/e2e/program-sweep.mjs 유성여 3 1   ← 2015 개정 과정
-   한 학교에 6~8분 걸린다. */
+   한 학교에 2분쯤 걸린다. (경고문이 없는 학과마다 30초씩 기다리던 것을 없앴다 — 이미 그려진 뒤라 결과는 같다) */
 import { chromium, E2E } from './_env.mjs';
 const b = await chromium.launch({});
 const clean=s=>(s||'').replace(/\s+/g,' ').trim();
@@ -44,7 +44,7 @@ for (const f of fields) {
     const core = clean(await p.locator('#recMatch, .recmatch').first().innerText().catch(()=>''));
     await p.click('#genDesign'); await p.waitForTimeout(320);
     const inq = await p.locator('#designOut .inq').count();
-    const warn = clean(await p.locator('#designOut .redesign h4').first().innerText().catch(()=>''));
+    const warn = clean(await p.locator('#designOut .redesign h4').first().innerText({timeout:200}).catch(()=>''));
     const row=[f.label, c.name, String(opts), String(sel), String(inq), (core.match(/핵심 과목 \d+ \/ \d+/)||[''])[0] + (warn?' ⚠'+warn.slice(0,22):'')];
     rows.push(row); console.log('  · '+row.map(v=>String(v)).join(' | '));
   }

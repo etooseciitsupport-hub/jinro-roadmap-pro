@@ -25,7 +25,7 @@ for (const prog of list) {
   await p.click('#applyRec'); await p.waitForTimeout(400);
   const sel = await p.locator('#selList span').allTextContents();
   await p.click('#genDesign'); await p.waitForTimeout(450);
-  const cards = (await p.locator('#designOut .inq h4').allTextContents()).filter(t=>t.includes('🔬'));
+  const cards = (await p.locator('#designOut .inq h4').allTextContents()).filter(t=>t.includes(' — '));
   const core = doc.coreSubjects||[], rec = doc.recommendedSubjects||[];
   const n = x=>String(x).replace(/\s/g,'').replace(/Ⅱ/g,'II');
   const selN = sel.map(n);

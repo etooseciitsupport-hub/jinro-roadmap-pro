@@ -13,6 +13,7 @@ async function flow(page) {
   await page.click('#toSchool'); await page.waitForTimeout(300);
   await page.fill('#schoolSearch', '경기고'); await page.waitForTimeout(400);
   await page.click('#acList button'); await page.waitForTimeout(700);
+  if (await page.locator('#navMore').isVisible()) { await page.click('#navMore'); await page.waitForTimeout(300); }
   await page.click('#steps button[data-step="major"]'); await page.waitForTimeout(300);
   await page.click('#fields .field[data-id="eng"]'); await page.waitForTimeout(500);
   await page.click('#progGrid .progcard:not(.soon)'); await page.waitForTimeout(400);
@@ -98,6 +99,8 @@ async function flow(page) {
   await page.click('#genDesign'); await page.waitForTimeout(500);
   const over = {};
   for (const st of ['home', 'start', 'school', 'record', 'major', 'design', 'report', 'snu']) {
+    /* 휴대폰에서는 자주 쓰지 않는 화면이 [더보기] 시트 안에 있다 */
+    if (['start', 'school', 'record', 'major', 'snu'].includes(st)) { await page.click('#navMore'); await page.waitForTimeout(300); }
     await page.click(`#steps button[data-step="${st}"]`); await page.waitForTimeout(st === 'snu' || st === 'report' ? 900 : 300);
     over[st] = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   }

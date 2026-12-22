@@ -489,12 +489,6 @@ body.light{ --snu-ja:#2f6bd6; --snu-il:#c2760a; }
 .subtabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
 
 @media(max-width:640px){
-  /* 단계 버튼 → 화면 아래 고정 한 줄(가로 스크롤). 3줄로 접혀 첫 화면을 차지하던 문제(U6) */
-  .steps{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
-    flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;background:var(--panel);border-top:1px solid var(--line);scrollbar-width:none}
-  .steps::-webkit-scrollbar{display:none}
-  .steps button{flex:0 0 auto;min-height:40px}
-  body{padding-bottom:72px}
   header .lead{display:none}
   /* 터치 영역 최소 44px(U7) */
   .btn,.opt,.theme-seg button,.home-prog button,.bell>button,select,input[type=text]{min-height:44px}

@@ -36,7 +36,7 @@ for (const prog of idx.programs) {
   await p.click('#applyRec'); await p.waitForTimeout(400);
   const sel = await p.locator('#selList span').allTextContents();
   await p.click('#genDesign'); await p.waitForTimeout(450);
-  const cards = (await p.locator('#designOut .inq h4').allTextContents()).filter(t=>t.includes('🔬'));
+  const cards = (await p.locator('#designOut .inq h4').allTextContents()).filter(t=>t.includes(' — '));
   const isSciMajor = ['eng','nat'].includes(prog.majorId);
   /* 학과가 자기 목록에 올려 둔 과목은 '어긋난 과목'이 아니다.
      (예: 심리학과의 생명과학·세포와 물질대사는 의도한 권장 과목이다)

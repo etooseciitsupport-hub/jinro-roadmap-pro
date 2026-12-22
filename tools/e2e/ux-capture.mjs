@@ -41,7 +41,9 @@ for (const v of VIEWS) {
     await page.screenshot({ path: `${E2E.SHOTS}/${v.key}-${name}.png`, fullPage: true });
     report[`${v.key}-${name}`] = await measure(page);
   };
-  const go = async step => { await page.click(`#steps button[data-step="${step}"]`); await page.waitForTimeout(400); };
+  const go = async step => {
+    if (v.width < 900 && ['start', 'school', 'record', 'major', 'snu'].includes(step)) { await page.click('#navMore'); await page.waitForTimeout(300); }
+    await page.click(`#steps button[data-step="${step}"]`); await page.waitForTimeout(400); };
 
   await page.goto(E2E.BASE, { waitUntil: 'networkidle' });
   await page.waitForTimeout(600);
