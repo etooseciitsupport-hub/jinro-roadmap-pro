@@ -2833,7 +2833,7 @@
     window.JinroHost = { S, go: s => go(s), persist, renderBuilder: () => renderBuilder(), banner,
       loadProfile: (p, msg) => loadProfile(p, msg), tracksFor, autoSelect: () => autoSelectRecommended(), renderHome: () => renderHome(),
       renderDesign: () => renderDesignOut({ silent: true }), showPane: p => showDesignPane(p), openResearch: n => openResearch(n),
-      recLevel: x => recLevel(x), subjectMeta, areaGroup };
+      recLevel: x => recLevel(x), subjectMeta, areaGroup, applyRecord: () => applyRecordSubjects({ quiet: true }) };
     const rb = renderBuilder, rr = renderReport, g = go;
     renderBuilder = function () { rb.apply(this, arguments); if (window.JinroBridge) window.JinroBridge.onBuilder(S); };
     renderReport = function () { rr.apply(this, arguments); if (window.JinroBridge) window.JinroBridge.onReport(S); };

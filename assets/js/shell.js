@@ -13,7 +13,10 @@
      휴대폰의 뒤로 가기는 시트를 닫거나 이전 화면으로 돌아가야 한다. */
   let overlay = null;          // { close() }
   let popping = false;
-  function openOverlay(close) { overlay = { close }; history.pushState({ ov: 1 }, '', location.hash || '#home'); }
+  function openOverlay(close) {
+    if (overlay) { const o = overlay; overlay = { close }; o.close(); return; }   // 더보기 → 시트: 뒤로 가기 한 번으로 닫히게 자리를 물려받는다
+    overlay = { close }; history.pushState({ ov: 1 }, '', location.hash || '#home');
+  }
   function dismiss() { if (overlay) history.back(); }
   window.addEventListener('popstate', () => {
     if (overlay) { const o = overlay; overlay = null; o.close(); return; }
@@ -48,6 +51,38 @@
     const set = on => { document.body.classList.toggle('more-open', on); btn.setAttribute('aria-expanded', String(on)); };
     btn.onclick = () => { if (overlay) return dismiss(); set(true); openOverlay(() => set(false)); };
     $('#navDim').onclick = dismiss;
+  }
+
+  /* ---------- 처음부터 다시 하기 ----------
+     기본은 '다시 만들기'(기록은 두고 설계만 새로). 지우기는 따로 고르고 한 번 더 확인한다. */
+  const RESTART = 'jrp.restart';   // 지운 뒤 새로 고침하면 질문부터 연다 (이 탭에서 한 번만)
+  const current = () => { const p = H().S.profile; return (p && Store.get(p.studentKey)) || null; };
+  function openRestart() {
+    const cur = current(), sheet = $('#sheet'), box = $('.sheet-box', sheet), back = document.activeElement;
+    if (!cur) { if (overlay) onGo('start'); return openOnb(); }
+    const who = cur.studentName || '이름 없는 로드맵';
+    let after = null;
+    const then = fn => { after = fn; dismiss(); };   // 시트가 다 닫힌 뒤에 다음 화면을 연다
+    box.innerHTML = '';
+    const wipe = choice('모두 지우고 새로 시작', '이 로드맵의 설계, 생기부 진단, 성적, 변경 이력을 모두 지워요. 되돌릴 수 없어요.', false, () => {
+      if (!confirm(`'${who}'의 모든 자료(설계·진단·성적·변경 이력)를 지울까요?\n되돌릴 수 없습니다. 다른 학생의 자료는 그대로 남습니다.`)) return;
+      then(() => {
+        Store.remove(cur.studentKey);
+        try { sessionStorage.setItem(RESTART, '1'); } catch (e) { /* 막힌 브라우저에서는 학생 관리 화면이 열린다 */ }
+        location.reload();
+      });
+    });
+    wipe.classList.add('danger');
+    box.append(el('div', { class: 'sh-head plain' }, [
+      el('div', {}, [el('h2', { id: 'shTitle', text: '처음부터 다시 하기' }), el('p', { class: 'note', text: [who, cur.schoolName].filter(Boolean).join(' · ') })]),
+      el('button', { class: 'sh-x', type: 'button', 'aria-label': '닫기', text: '✕', onclick: dismiss }),
+    ]), el('div', { class: 'sh-body' }, [
+      choice('이 로드맵 다시 만들기', '학년, 학교, 학과를 다시 골라요. 생기부 진단과 성적은 남고, 이전 설계는 변경 이력에서 되돌릴 수 있어요.', false, () => then(() => openOnb(cur))),
+      wipe,
+    ]));
+    sheet.hidden = false; box.scrollTop = 0;
+    openOverlay(() => { sheet.hidden = true; document.body.classList.remove('locked-scroll'); if (after) after(); else if (back && back.isConnected) back.focus(); });
+    document.body.classList.add('locked-scroll'); box.focus();
   }
 
   /* ---------- 과목 상세 시트 ---------- */
@@ -99,7 +134,7 @@
     if (A.doc && myTracks().length > 1) o.push('track');
     o.push('major');
     if (A.grade === 3 && takenPhases().length) o.push('taken');
-    o.push('name');
+    if (A.redo) o.shift(); else o.push('name');   // 다시 만들기는 같은 학생이라 인사말·이름을 건너뛴다
     return o;
   }
   const myTracks = () => H().tracksFor(A.doc, A.grade);   // 학년에 맞는 입학연도의 과정만
@@ -108,13 +143,16 @@
   const schools = () => ((H().S.regions && H().S.regions.sido) || []).flatMap(sd => (sd.sigungu || []).flatMap(sg =>
     (sg.schools || []).map(sc => Object.assign({ where: `${sd.name} ${sg.name}` }, sc))));
 
-  function openOnb() {
-    A = { step: 'welcome', grade: null, school: null, doc: null, trackId: null, major: null, program: null, field: '', taken: new Set(), name: '', consent: false };
+  /* redo: 다시 만들 학생의 저장된 기록. 답을 다 고를 때까지 저장된 것은 바꾸지 않는다 */
+  function openOnb(redo) {
+    A = { step: 'welcome', grade: null, school: null, doc: null, trackId: null, major: null, program: null, field: '', taken: new Set(), name: '', consent: false, redo: null };
+    if (redo) Object.assign(A, { redo, step: 'grade', grade: redo.entryGrade, school: redo.schoolPath ? { path: redo.schoolPath } : null, trackId: redo.trackId,
+      major: redo.majorId, program: redo.programId, taken: new Set(redo.takenSubjects || []) });
     $('#onb').hidden = false; document.body.classList.add('locked-scroll');
     draw();
   }
   function closeOnb() { $('#onb').hidden = true; document.body.classList.remove('locked-scroll'); flag.set('onb', 'done'); }
-  const move = d => { const o = order(); A.step = o[Math.max(0, Math.min(o.length - 1, o.indexOf(A.step) + d))]; draw(); };
+  const move = d => { const o = order(); if (A.redo && d > 0 && A.step === o[o.length - 1]) return build(false); A.step = o[Math.max(0, Math.min(o.length - 1, o.indexOf(A.step) + d))]; draw(); };
 
   const choice = (title, sub, on, pick, extra) => {
     const b = el('button', { type: 'button', class: 'ch' + (on ? ' on' : ''), 'aria-pressed': String(!!on), onclick: pick });
@@ -155,8 +193,8 @@
       foot.appendChild(el('p', { class: 'note', text: '입력한 내용은 이 기기에만 저장돼요. 합격 여부를 예측하지 않습니다.' }));
     },
     grade(main, foot, ask) {
-      ask('몇 학년 과목을 준비하나요?');
-      const pick = g => { if (A.grade !== g) A.taken.clear(); A.grade = g; move(1); };
+      ask('몇 학년 과목을 준비하나요?', A.redo ? '끝까지 고르기 전에는 지금 로드맵이 바뀌지 않아요.' : '');
+      const pick = g => { if (A.grade !== g || g === 2) A.taken.clear(); A.grade = g; move(1); };
       main.append(choice('2학년부터', '지금 1학년이에요. 2·3학년 과목을 함께 짜요.', A.grade === 2, () => pick(2)),
         choice('3학년만', '지금 2학년이에요. 들은 과목을 빼고 3학년 과목을 짜요.', A.grade === 3, () => pick(3)));
     },
@@ -167,6 +205,7 @@
       const list = el('div', { class: 'ch-list', 'aria-live': 'polite' });
       const show = () => {
         const q = inp.value.trim(), hit = all.filter(s => Core.matches(s.name, q)); list.innerHTML = '';
+        if (A.redo && A.school && !q) hit.sort((a, b) => (b.path === A.school.path) - (a.path === A.school.path));   // 지금 학교를 맨 위에
         hit.forEach(s => list.appendChild(choice(s.name.replace(/\(.*\)/, ''), `${s.where} · ${s.type || '유형 미기재'}`, A.school && A.school.path === s.path, () => pick(s))));
         if (!hit.length) list.appendChild(el('p', { class: 'onb-none', html: `<b>${esc(q)}</b> 학교는 아직 편제표가 없어요.<br>편제표 없이 과목을 추천하면 틀릴 수 있어서, 이 학교는 아직 만들 수 없습니다.` }));
       };
@@ -207,6 +246,8 @@
       const next = el('button', { class: 'btn', type: 'button', onclick: () => move(1) });
       const sync = () => { next.textContent = A.taken.size ? `${A.taken.size}과목 골랐어요` : '나중에 고를게요'; };
       const tp = takenPhases(), shown = new Set();   // 두 학기에 다 열린 과목은 한 번만 묻는다
+      const open = new Set(tp.flatMap(p => p.options.map(o => o.subject)));
+      A.taken.forEach(s => { if (!open.has(s)) A.taken.delete(s); });   // 화면에 없는 과목이 몰래 남지 않게
       tp.forEach(p => {
         if (tp.length > 1) main.appendChild(el('h3', { class: 'onb-sem', text: p.label.replace(/^2학년 /, '') }));
         const pool = el('div', { class: 'onb-pool' });
@@ -243,21 +284,30 @@
     const root = $('#onb');
     root.innerHTML = '<div class="onb-main making" role="status"><h2 id="onbTitle">로드맵을 만들고 있어요</h2><p class="onb-d">우리 학교에 열린 과목과 학과 권장 과목을 맞춰 보는 중</p><div class="spin"></div></div>';
     try {
-      let id = A.name;
-      if (!named) do { id = Store.newId(); } while (Store.exists(id));
-      const p = Object.assign(Store.blank(id), {
-        studentName: named ? A.name : '', nameConsent: !!named, entryGrade: A.grade, schoolPath: A.school.path, trackId: (curTrack() || {}).trackId || null,
+      const redo = A.redo && JSON.parse(JSON.stringify(A.redo));
+      let id = redo ? redo.studentKey : A.name;
+      if (!named && !redo) do { id = Store.newId(); } while (Store.exists(id));
+      if (redo) Store.snap.add(redo, '다시 만들기 직전');
+      const who = redo ? { studentName: redo.studentName, nameConsent: redo.nameConsent, grades: redo.grades, record: redo.record, history: redo.history, createdAt: redo.createdAt }
+        : { studentName: named ? A.name : '', nameConsent: !!named };
+      const p = Object.assign(Store.blank(id), who, {
+        entryGrade: A.grade, schoolPath: A.school.path, trackId: (curTrack() || {}).trackId || null,
         majorId: A.major, programId: A.program, takenSubjects: [...A.taken], takenLocked: A.taken.size > 0,
       });
       await H().loadProfile(p, false);
+      if (!p.schoolId || !H().S.major) throw new Error('자료를 불러오지 못했습니다');
+      if (redo) H().applyRecord();   // 생기부에 적힌 이수 과목은 새 학교에서도 '들은 과목'으로
       H().autoSelect(); H().renderBuilder(); H().renderDesign();
-      H().persist('로드맵 만들기', (H().S.program || H().S.major || {}).name || '');
+      H().persist(redo ? '로드맵 다시 만들기' : '로드맵 만들기', (H().S.program || H().S.major || {}).name || '');
       closeOnb(); H().go('home');
       const bn = $('#banners'); $$('.banner:not(.err)', bn).forEach(n => n.remove());
+      if (redo) H().banner('info', '로드맵을 다시 만들었습니다.', '이전 설계는 아래 [변경 이력]의 "다시 만들기 직전"에서 되돌릴 수 있습니다.');
     } catch (e) {
+      if (A.redo) Store.save(JSON.parse(JSON.stringify(A.redo)));   // 도중에 실패하면 원래 기록으로
       root.innerHTML = '';
       root.appendChild(el('div', { class: 'onb-main making', role: 'alert' }, [el('h2', { text: '로드맵을 만들지 못했어요' }), el('p', { class: 'onb-d', text: '답은 그대로 남아 있어요. 다시 시도해 주세요. (' + (e.message || e) + ')' }),
-        el('button', { class: 'btn', type: 'button', text: '다시 시도', onclick: () => { A.step = 'name'; draw(); } })]));
+        el('button', { class: 'btn', type: 'button', text: '다시 시도', onclick: () => { const o = order(); A.step = o[o.length - 1]; draw(); } }),
+        A.redo ? el('button', { class: 'btn ghost', type: 'button', text: '원래 로드맵으로 돌아가기', onclick: () => { closeOnb(); H().loadProfile(Store.get(A.redo.studentKey), false); } }) : null].filter(Boolean)));
     }
   }
 
@@ -266,7 +316,11 @@
     try {
       const chk = $('#resumeChk'); chk.checked = flag.get('resume') !== 'off';
       chk.onchange = () => flag.set('resume', chk.checked ? 'on' : 'off');
-      $('#startOnb').onclick = openOnb;
+      $('#startOnb').onclick = () => openOnb();
+      $('#restartBtn').onclick = openRestart;
+      let again = null;
+      try { again = sessionStorage.getItem(RESTART); sessionStorage.removeItem(RESTART); } catch (e) { /* 없으면 평소처럼 */ }
+      if (again) return openOnb();
       const last = Store.lastUsed(), p = last && Store.get(last);
       if (chk.checked && p && p.schoolPath) await H().loadProfile(p, false);
       else if (!Store.list().length && flag.get('onb') !== 'done') openOnb();

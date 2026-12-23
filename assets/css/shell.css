@@ -20,7 +20,7 @@ h1:focus,h2:focus,.sheet-box:focus{outline:0}
 .brand{padding:0 12px 20px;display:flex;flex-direction:column}
 .brand b{font-size:18px;line-height:1.35;letter-spacing:-.02em}
 .onb-brand{font-size:15px;font-weight:700;color:var(--accent);margin-bottom:12px}
-#steps button[data-step],#steps button[data-go],#navMore{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;
+#steps button[data-step],#steps button[data-go],#navMore,#restartBtn{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;
   background:none;color:var(--sub);font-size:15px;font-weight:600;cursor:pointer;text-align:left}
 #steps svg,.bell svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #navMore svg{stroke-width:3.4}
@@ -196,6 +196,7 @@ mark{margin:0}
 .sheet-dim{position:absolute;inset:0;background:rgba(10,15,22,.5)}
 .sheet-box{position:absolute;right:0;top:0;bottom:0;width:min(480px,100%);background:var(--panel);display:flex;flex-direction:column;box-shadow:var(--shade);animation:side .2s ease-out}
 .sh-head{display:grid;grid-template-columns:32px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:20px 16px 12px 24px}
+.sh-head.plain{grid-template-columns:minmax(0,1fr) 44px}
 .sh-head h2{font-size:21px;line-height:1.3;letter-spacing:-.02em}
 .sh-x{width:44px;height:44px;border:0;background:none;color:var(--sub);font-size:18px;cursor:pointer;border-radius:50%}
 .sh-x:hover{background:var(--chip)}
@@ -219,7 +220,7 @@ mark{margin:0}
 .onb-main>.ch:first-of-type,.onb-main>input,.onb-pool{margin-top:28px}
 .ch{display:block;width:100%;text-align:left;border:1px solid var(--line);background:none;color:var(--txt);border-radius:var(--r);padding:16px 20px;margin-top:10px;cursor:pointer;min-height:56px}
 .ch b{display:block;font-size:17px}.ch span{display:block;font-size:14px;color:var(--sub);margin-top:2px}
-.ch:hover{border-color:var(--accent)}.ch.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.ch:hover{border-color:var(--accent)}.ch.danger b{color:var(--bad)}.ch.danger:hover{border-color:var(--bad)}.ch.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .ch-list{margin-top:12px}.ch-list .ch{margin-top:8px;padding:12px 20px}
 .ch-list.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ch-list.two .ch{margin:0}.ch-list.two .onb-none{grid-column:1/-1}
 .onb-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
@@ -253,7 +254,7 @@ mark{margin:0}
   #steps>button.on{background:none;color:var(--accent)}
   .nav-dim{display:block!important;position:fixed;inset:0;background:rgba(10,15,22,.5);opacity:0;visibility:hidden;transition:opacity .2s}
   .nav-sheet{position:fixed;left:0;right:0;bottom:0;margin:0;border:0;background:var(--panel);border-radius:20px 20px 0 0;padding:16px 12px calc(20px + env(safe-area-inset-bottom));visibility:hidden;transform:translateY(24px);opacity:0;transition:.2s}
-  .nav-sheet button[data-step]{min-height:52px!important;font-size:16px!important;color:var(--txt)!important}
+  .nav-sheet button[data-step],#restartBtn{min-height:52px!important;font-size:16px!important;color:var(--txt)!important}
   .more-open .nav-dim{opacity:1;visibility:visible}.more-open .nav-sheet{visibility:visible;transform:none;opacity:1}
   .theme-seg{margin:12px}.theme-seg button{min-height:44px;font-size:14px}
   .topbar{padding:14px 0 8px}.topbar h1{font-size:22px}.cur-school{font-size:13px}

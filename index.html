@@ -9,8 +9,8 @@
      새 학교를 넣으려면 data/schools/... 에 JSON을 추가하고 data/regions.json에 한 줄 등록하세요.
      이 파일은 건드리지 않아도 됩니다. -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=pro-2.2.0">
-<link rel="stylesheet" href="assets/css/shell.css?v=pro-2.2.0">
+<link rel="stylesheet" href="assets/css/app.css?v=pro-2.3.0">
+<link rel="stylesheet" href="assets/css/shell.css?v=pro-2.3.0">
 </head>
 <body class="booting">
 <div class="app">
@@ -29,6 +29,7 @@
       <button type="button" data-step="record"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></svg><span>생기부 진단</span></button>
       <button type="button" data-step="snu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>서울대 분석</span></button>
       <button type="button" data-step="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>학생 관리</span></button>
+      <button type="button" id="restartBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg><span>처음부터 다시 하기</span></button>
       <div class="theme-seg" id="themeSeg" role="group" aria-label="화면 밝기">
         <button type="button" data-t="auto">자동</button><button type="button" data-t="light">밝게</button><button type="button" data-t="dark">어둡게</button><button type="button" data-t="gray">회색</button>
       </div>
@@ -321,13 +322,13 @@
   </div>
 </div>
 
-<script src="assets/js/core.js?v=pro-2.2.0"></script>
-<script src="assets/js/store.js?v=pro-2.2.0"></script>
-<script src="assets/js/record.js?v=pro-2.2.0"></script>
+<script src="assets/js/core.js?v=pro-2.3.0"></script>
+<script src="assets/js/store.js?v=pro-2.3.0"></script>
+<script src="assets/js/record.js?v=pro-2.3.0"></script>
 <!-- 상담 진단실(Expert-Course) 연결은 PRO에서 쓰지 않는다(2026-11-28 결정 — 단독 앱). 되살리려면 bridge.js 를 다시 넣는다 -->
-<script src="assets/js/snu.js?v=pro-2.2.0"></script>
-<script src="assets/js/app.js?v=pro-2.2.0"></script>
-<script src="assets/js/shell.js?v=pro-2.2.0"></script>
-<script src="assets/js/import-jinro.js?v=pro-2.2.0"></script>
+<script src="assets/js/snu.js?v=pro-2.3.0"></script>
+<script src="assets/js/app.js?v=pro-2.3.0"></script>
+<script src="assets/js/shell.js?v=pro-2.3.0"></script>
+<script src="assets/js/import-jinro.js?v=pro-2.3.0"></script>
 </body>
 </html>
