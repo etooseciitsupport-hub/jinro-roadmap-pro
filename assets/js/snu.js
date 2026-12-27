@@ -400,6 +400,10 @@
   function diagnose(S) {
     const D = V.data, sc = S.school; if (!sc || !D) return null;
     const me = schoolProfile(sc, S.track && S.track.cohort);
+    /* 자료가 일부뿐이면 적게 세어진 수로 '불리'라고 하지 않는다 */
+    const half = !!(sc.metrics && sc.metrics.elective23Basis), part = !!(S.track && S.track.partialTable);
+    if (half) { me.op = null; me.adv = null; }
+    const halfWhy = ' 이 학교는 1학기 성적만 공시된 자료라 1년 치 기준과 견주지 않았습니다.', partWhy = ' 이 학교는 과목표의 일부만 확인해 판정하지 않았습니다.';
     /* 비교 기준: 같은 유형 9개교 (자사고군은 자공고 포함 — 제공 자료의 분류를 따름) */
     const isIlban = /일반고/.test(me.type) && !/자율형/.test(me.type);
     const jigyunOK = !/자율형사립|자사고|특목|외국어|국제|과학|영재/.test(me.type);
@@ -424,11 +428,11 @@
     /* ── 학교 구조 요인 (일반전형 기준) ── */
     add({ owner: '학교', item: star('n23') + '운영 과목 폭', eval: '학업태도 · 교육환경 맥락', level: tier(me.op, B.op), value: me.op,
       bench: qtxt(B.op) + ` · 18개교 중앙값 ${B.opAll.med}`,
-      why: `2·3학년에 실제 운영된 과목 수. ${peerLbl}에서 일반전형 합격률과의 순위상관 ρ=${rho('n23')}.`,
+      why: `2·3학년에 실제 운영된 과목 수. ${peerLbl}에서 일반전형 합격률과의 순위상관 ρ=${rho('n23')}.${half ? halfWhy : ''}`,
       fix: ['학교에 없는 과목은 공동교육과정·온라인학교로 이수 (서울대는 공동교육과정 이수 과목 인정)', '[과목] 화면에서 “직접 추가”로 설계에 넣어 이수 경로를 확정'] });
     add({ owner: '학교', item: star('advMath') + '고급·심화 수학·과학 운영', eval: '학업태도(도전) · 정성평가(이수자 수)', level: tier(me.adv, B.adv), value: me.adv,
       bench: qtxt(B.adv),
-      why: `고급 과목·심화 수학·AP 등 운영 수. ${peerLbl}에서 고급·심화 수학과 일반전형 ρ=${rho('advMath')}.`,
+      why: `고급 과목·심화 수학·AP 등 운영 수. ${peerLbl}에서 고급·심화 수학과 일반전형 ρ=${rho('advMath')}.${half ? halfWhy : ''}`,
       fix: ['공동교육과정의 고급 수학·고급 과학 수강', '정규 과목 안에서 한 단계 심화한 탐구를 세특에 남기기 ([과목] 화면 주제 카드)'] });
     /* 상위권 학업 두께 — 일반고에서 일반전형과 가장 크게 관련된 축 */
     let tl = tier(me.g1A, B.g1A);
@@ -437,13 +441,13 @@
       why: (isIlban ? `일반고 9개교에서 일반전형과 가장 크게 관련된 축입니다(ρ=${rho('g1A')}). ` : `자사고군에서는 관계가 약합니다(ρ=${rho('g1A')}). `) +
         '전원이 같은 과목을 듣는 1학년에서 A를 받는 학생이 얼마나 많은지, 즉 교내 상위권 층의 두께입니다. 학생 개인이 바꿀 수 없는 학교 조건이라 “불리”가 아니라 “주의”로 둡니다.',
       fix: tl === 'bad' || tl === 'warn' ? ['교내 상위권이 얇은 학교일수록 지역균형 추천권 확보가 현실적인 1순위 통로', '일반전형을 함께 노린다면 학업역량 근거(원점수·세특의 학업 수행 내용)를 교내 최상위 수준으로 준비'] : [] });
-    add({ owner: '학교', item: star('plan23') + '2022 개정 편제의 탐구 교과 폭', eval: '교육환경 맥락', level: tier(me.explore, B.ex), value: me.explore,
+    add({ owner: '학교', item: star('plan23') + '2022 개정 편제의 탐구 교과 폭', eval: '교육환경 맥락', level: part ? 'none' : tier(me.explore, B.ex), value: part ? null : me.explore,
       bench: qtxt(B.ex) + ' (2026 입학생 편제)',
-      why: '과학·사회·제2외국어/한문 선택 과목 수. 2025 입학생부터 해당되는 편제 기준입니다.',
+      why: '과학·사회·제2외국어/한문 선택 과목 수. 2025 입학생부터 해당되는 편제 기준입니다.' + (part ? partWhy : ''),
       fix: ['부족한 교과군은 공동교육과정 목록에서 먼저 확인'] });
-    add({ owner: '학교', item: star('planPro') + '고급·전문·실험·과제연구 편제', eval: '학업태도 · 교육환경 맥락', level: tier(me.pro.length, B.pro), value: me.pro.length,
+    add({ owner: '학교', item: star('planPro') + '고급·전문·실험·과제연구 편제', eval: '학업태도 · 교육환경 맥락', level: part ? 'none' : tier(me.pro.length, B.pro), value: part ? null : me.pro.length,
       bench: qtxt(B.pro) + (me.pro.length ? ` · 내 학교: ${me.pro.slice(0, 5).join(', ')}${me.pro.length > 5 ? ' 등' : ''}` : ''),
-      why: isIlban ? '일반고 9개교에서 2026 편제의 심화 과목 수는 일반전형 합격 인원과 ρ=+0.76으로 함께 움직였습니다(연도가 달라 참고용).' : '2028 이후 편제 격차가 줄면 이 축에서 차이가 남습니다.',
+      why: (isIlban ? '일반고 9개교에서 2026 편제의 심화 과목 수는 일반전형 합격 인원과 ρ=+0.76으로 함께 움직였습니다(연도가 달라 참고용).' : '2028 이후 편제 격차가 줄면 이 축에서 차이가 남습니다.') + (part ? partWhy : ''),
       fix: ['R&E·과제연구형 공동교육과정, 대학 연계 프로그램 활용'] });
     /* 성적 분포 구조 — 불리보다는 '해석'의 문제 */
     let gl = 'none', gw = '학교알리미 과목별 성취 자료가 없어 판단하지 않습니다.', gf = [];
@@ -455,7 +459,7 @@
     add({ owner: '학교', item: '성적 분포 구조', eval: '학업역량 (주어진 여건에서의 성취)', level: gl, value: me.g2A != null ? `A ${me.g2A}% · 평균 ${me.g2Avg}` : null,
       bench: `18개교 2학년 A비율 중앙값 ${B.g2A.med}% · ${peerLbl} 평균 중앙값 ${B.g2Avg.med}점`, why: gw, fix: gf });
     /* 전형 통로 */
-    add(/^자율고\(사립\)/.test(me.type)
+    add(/^자율고(\(사립\))?$/.test(me.type)
       ? { owner: '학교', item: '전형 통로', eval: '전형 구조', level: 'none', value: '확인 필요', bench: '자사고는 2028부터 지역균형 지원 불가(발표 기준)',
           why: '자료에 자사고인지 적혀 있지 않아 지역균형 지원 가능 여부를 판단하지 않았습니다.', fix: ['학교에 자사고(자율형사립고) 여부를 먼저 확인', '확인 전에는 일반전형 기준(서류 100%, 2배수)으로 설계'] }
       : jigyunOK
@@ -477,13 +481,13 @@
       } else {
         recNeed.push('제2외국어/한문 1과목'); if (!me.lang) recMiss.push('제2외국어/한문 1과목');
       }
-      add({ owner: '학교', item: `서울대 2028 권장과목 개설 (${P.name}, 유형${pm ? pm[0] : '①'})`, eval: '교육환경 · 전공 연계 이수', level: recMiss.length ? 'bad' : 'good',
-        value: recMiss.length ? `미개설 ${recMiss.length}` : '충족 가능', bench: '권장: ' + recNeed.map(x => x.replace('|', ' 또는 ')).join(', '),
+      add({ owner: '학교', item: `서울대 2028 권장과목 개설 (${P.name}, 유형${pm ? pm[0] : '①'})`, eval: '교육환경 · 전공 연계 이수', level: recMiss.length ? (part ? 'none' : 'bad') : 'good',
+        value: recMiss.length ? `${part ? '확인 필요' : '미개설'} ${recMiss.length}` : '충족 가능', bench: '권장: ' + recNeed.map(x => x.replace('|', ' 또는 ')).join(', '),
         why: recMiss.length ? `교내 편제로 확인되지 않음: ${recMiss.map(x => x.replace('|', ' 또는 ')).join(', ')}` : '교내 편제로 권장 조건을 채울 수 있습니다.',
         fix: recMiss.length ? ['공동교육과정·온라인학교로 1학년 때 이수 경로 확정', '[과목] 화면 “직접 추가”로 설계에 반영'] : [] });
       const coreMiss = (P.coreSubjects || []).filter(x => !me.N.has(nz(x)));
-      if (coreMiss.length) add({ owner: '학교', item: `학과 핵심과목 개설 (${P.name})`, eval: '진로 연계 이수', level: coreMiss.length >= 2 ? 'bad' : 'warn', value: `미개설 ${coreMiss.length}`,
-        bench: '대시보드 학과 핵심: ' + (P.coreSubjects || []).join(', '), why: '학교 편제에 없음: ' + coreMiss.join(', '), fix: ['공동교육과정 개설 여부 확인 후 직접 추가'] });
+      if (coreMiss.length) add({ owner: '학교', item: `학과 핵심과목 개설 (${P.name})`, eval: '진로 연계 이수', level: part ? 'none' : coreMiss.length >= 2 ? 'bad' : 'warn', value: `${part ? '확인 필요' : '미개설'} ${coreMiss.length}`,
+        bench: '대시보드 학과 핵심: ' + (P.coreSubjects || []).join(', '), why: (part ? '받은 편제표에서 찾지 못함(실제로는 열릴 수 있음): ' : '학교 편제에 없음: ') + coreMiss.join(', '), fix: ['공동교육과정 개설 여부 확인 후 직접 추가'] });
     }
 
     /* ── 학생 선택 요인 (바꿀 수 있음) ── */
@@ -500,7 +504,7 @@
       add({ owner: '학생 선택', item: '도전적 과목 이수', eval: '학업태도(도전) · 정성평가', level: deep.length >= 4 ? 'good' : deep.length >= 2 ? 'neutral' : 'warn', value: deep.length,
         bench: '진로선택·고급·심화·과제연구 과목 수', why: '서울대는 소수 수강·고난도 과목의 등급 불이익을 걱정해 피하지 말라고 안내합니다.', fix: deep.length < 4 ? ['학교 또는 공동교육과정의 진로선택·고급 과목을 추가'] : [] });
       const manual = (S.manual || []).length;
-      if (recMiss.length || tier(me.op, B.op) === 'bad') add({ owner: '학생 선택', item: '공동교육과정 보강 여부', eval: '교육환경 극복 노력', level: manual ? 'good' : 'bad', value: manual ? `${manual}과목 추가` : '없음',
+      if ((recMiss.length && !part) || tier(me.op, B.op) === 'bad') add({ owner: '학생 선택', item: '공동교육과정 보강 여부', eval: '교육환경 극복 노력', level: manual ? 'good' : 'bad', value: manual ? `${manual}과목 추가` : '없음',
         bench: '학교 구조가 불리한 경우 필요', why: manual ? '학교 밖 이수로 구조적 불리를 보완하고 있습니다.' : '학교 편제의 빈틈을 메우는 과목이 설계에 없습니다.', fix: manual ? [] : ['[과목] 화면 “직접 추가”에 공동교육과정 과목 입력'] });
     }
 
@@ -529,8 +533,8 @@
       wrap.appendChild(el('h4', { class: 'snu-h4', text: ow === '학교' ? '학교 구조 요인 — 학생이 바꿀 수 없음, 학교 밖 이수로 메움' : ow === '학생 선택' ? '학생 선택 요인 — 지금 바꿀 수 있음' : '학생 기록 요인 — 생기부에서 보완' }));
       const t = el('table', { class: 'cmp snu-dtbl' });
       t.innerHTML = '<thead><tr><th>판정</th><th>항목 · 서울대 평가 요소</th><th class="num">내 학교/학생</th><th>기준과 근거</th></tr></thead><tbody>' + its.map(o =>
-        `<tr><td><span class="lvb lv-${o.level}">${LV[o.level].i} ${LV[o.level].t}</span></td><td><b>${esc(o.item)}</b><div class="aoc">${esc(o.eval)}</div></td>` +
-        `<td class="num">${o.value == null ? '—' : esc(o.value)}</td><td>${esc(o.why)}${o.bench ? `<div class="aoc">${esc(o.bench)}</div>` : ''}</td></tr>`).join('') + '</tbody>';
+        `<tr><td data-l="판정"><span class="lvb lv-${o.level}">${LV[o.level].i} ${LV[o.level].t}</span></td><td><b>${esc(o.item)}</b><div class="aoc">${esc(o.eval)}</div></td>` +
+        `<td class="num" data-l="내 학교/학생">${o.value == null ? '—' : esc(o.value)}</td><td data-l="기준과 근거">${esc(o.why)}${o.bench ? `<div class="aoc">${esc(o.bench)}</div>` : ''}</td></tr>`).join('') + '</tbody>';
       wrap.appendChild(forPrint ? t : el('div', { class: 'snu-scroll' }, [t]));
     });
     wrap.appendChild(el('h4', { class: 'snu-h4', text: '무엇을 보강할까 — 우선순위' }));

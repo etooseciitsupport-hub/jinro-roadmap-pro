@@ -522,3 +522,17 @@ body.light{ --snu-ja:#2f6bd6; --snu-il:#c2760a; }
 table.prov{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
 table.prov th,table.prov td{border-top:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
 @media(max-width:640px){table.prov{display:block;overflow-x:auto}.prov-box summary{min-height:44px}}
+
+/* ===== pro-2.4.0 — 휴대폰에서 찌그러지던 서울대 분석 표 ===== */
+@media screen and (max-width:640px){
+  /* 넓은 표는 줄이지 않고 상자 안에서 옆으로 민다 */
+  #p-snu .snu-scroll{overflow-x:auto}
+  #p-snu .snu-scroll>table{display:table;max-width:none;min-width:620px!important}
+  /* 진단 표는 한 항목을 카드 한 장으로 */
+  #p-snu .snu-scroll>.snu-dtbl,#report .snu-dtbl{display:block;min-width:0!important;overflow:visible}
+  .snu-dtbl thead{display:none}
+  .snu-dtbl tbody,.snu-dtbl tr,.snu-dtbl td{display:block;width:auto;min-width:0!important}
+  .snu-dtbl tr{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+  .snu-dtbl td,#report .snu-dtbl td{border:0;padding:3px 0;text-align:left!important;white-space:normal}
+  .snu-dtbl td.num[data-l]::before,.snu-dtbl td[data-l="기준과 근거"]::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;color:var(--sub)}
+}

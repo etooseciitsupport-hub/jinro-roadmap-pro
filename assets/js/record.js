@@ -619,7 +619,7 @@
     const recNotOffered = rec.filter(r => !recOffered.includes(r));
 
     if (recOffered.length) out.push({ kind: 'ok', text: `${school.name} 편제에는 희망 계열 권장 과목 중 ${recOffered.length}개가 개설되어 있습니다: ${recOffered.slice(0, 8).join(', ')}` });
-    if (recNotOffered.length) out.push({ kind: 'gap', text: `이 학교 편제에 없는 권장 과목: ${recNotOffered.slice(0, 8).join(', ')}. 미개설은 학생 책임이 아니므로, 개인 탐구·동아리·외부 프로그램으로 대체 근거를 만드는 편이 유리합니다.` });
+    if (recNotOffered.length) out.push({ kind: 'gap', text: `${(school.tracks || []).some(t => t.partialTable) ? '받은 편제표에서 찾지 못한 권장 과목(실제로는 열릴 수 있으니 학교에 확인)' : '이 학교 편제에 없는 권장 과목'}: ${recNotOffered.slice(0, 8).join(', ')}. 미개설은 학생 책임이 아니므로, 개인 탐구·동아리·외부 프로그램으로 대체 근거를 만드는 편이 유리합니다.` });
 
     const chosen = new Set([].concat(ctx.taken || [], ctx.chosen || []));
     const missedButOffered = [...offered].filter(o => rec.some(r => r.includes(o) || o.includes(r)) && !chosen.has(o));

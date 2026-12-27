@@ -25,7 +25,7 @@ async function phone() {
   check('처음 열면 질문형 시작이 뜬다', true);
   await primary(p).click();
   await pick(p, '2학년부터');
-  await p.fill('#onb input', '한빛');
+  await p.fill('#onb input', '없는이름');
   check('없는 학교 — 만들 수 없다고 알린다', (await p.locator('.onb-none').innerText()).includes('편제표가 없어요'));
   await p.fill('#onb input', '압구정');
   await pick(p, '압구정고등학교');

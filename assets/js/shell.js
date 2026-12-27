@@ -200,13 +200,15 @@
     },
     school(main, foot, ask) {
       const all = schools();
-      ask('어느 학교에 다니나요?', `지금은 ${all.length}개 학교의 편제표가 들어 있어요.`);
+      ask('어느 학교에 다니나요?', `전국 ${all.length.toLocaleString()}개 학교의 편제표가 들어 있어요.`);
       const inp = el('input', { type: 'search', placeholder: '학교 이름 검색', 'aria-label': '학교 이름 검색', 'data-focus': '', autocomplete: 'off' });
+      const lack = s => (s.lack || []).filter(g => A.grade !== 3 || g === 3).join('·');   // 과목표가 비었거나 일부뿐인 학년
       const list = el('div', { class: 'ch-list', 'aria-live': 'polite' });
       const show = () => {
         const q = inp.value.trim(), hit = all.filter(s => Core.matches(s.name, q)); list.innerHTML = '';
         if (A.redo && A.school && !q) hit.sort((a, b) => (b.path === A.school.path) - (a.path === A.school.path));   // 지금 학교를 맨 위에
-        hit.forEach(s => list.appendChild(choice(s.name.replace(/\(.*\)/, ''), `${s.where} · ${s.type || '유형 미기재'}`, A.school && A.school.path === s.path, () => pick(s))));
+        hit.slice(0, 40).forEach(s => list.appendChild(choice(s.name.replace(/\(.*\)/, ''), `${s.where} · ${s.type || '유형 미기재'}${lack(s) ? ` · ${lack(s)}학년 과목표 부족` : ''}`, A.school && A.school.path === s.path, () => pick(s))));
+        if (hit.length > 40) list.appendChild(el('p', { class: 'note', text: `${hit.length}곳 중 40곳만 보여 드려요. 학교 이름을 더 입력해 주세요.` }));
         if (!hit.length) list.appendChild(el('p', { class: 'onb-none', html: `<b>${esc(q)}</b> 학교는 아직 편제표가 없어요.<br>편제표 없이 과목을 추천하면 틀릴 수 있어서, 이 학교는 아직 만들 수 없습니다.` }));
       };
       let busy = false;

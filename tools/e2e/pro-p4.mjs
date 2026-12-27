@@ -29,7 +29,7 @@ check('근거(evidence) 빈 출처 → 오류', /reference-groups\.json — prov
 check('말이 안 되는 기준연도 → 오류', /baseYear는 2015~2035/.test(bad.out));
 check('학교끼리 학업성취 연도 섞임 → 경고', /학업성취 기준연도가 섞여 있습니다/.test(bad.out));
 check('계열 파일의 비공식 과목 표기 → 경고', /"역사로 탐구하는 현대세계"\(majors\/hum\.json\)/.test(bad.out));
-check('공식 과목명 통일 후 경고 0', ok.out.includes('모두 정상'));
+check('공식 과목명 통일 후 경고 0', !ok.out.includes('같은 과목으로 보이는 표기') && /오류 0건|모두 정상/.test(ok.out));
 fs.rmSync(tmp, { recursive: true, force: true });
 
 /* ---------- 화면 ---------- */

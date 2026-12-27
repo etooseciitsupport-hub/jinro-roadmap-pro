@@ -259,6 +259,27 @@
   }
   /* 지금 2학년인데 그 입학연도 표가 없어 다른 연도 표를 보여 주는 경우 */
   const cohortGap = () => S.track && S.track.cohort && S.profile && S.profile.entryGrade === 3 && S.track.cohort === Math.max(...S.school.tracks.map(t => t.cohort || 0));
+  /* 편제표에서 고를 수를 얼마나 읽었는지 — 모르는 것을 아는 것처럼 보이지 않게 화면마다 같은 문장으로 알린다 */
+  function dataNotes() {
+    const t = S.track, out = [];
+    if (!t || !S.school) return out;
+    const grades = S.profile && S.profile.entryGrade === 3 ? [3] : [2, 3], info = t.pickInfo || {};
+    const names = a => a.join('·') + '학년';
+    const none = grades.filter(g => info[g] === 'none'), part = grades.filter(g => info[g] === 'partial'), miss = grades.filter(g => info[g] === 'miss'), thin = grades.filter(g => info[g] === 'thin');
+    if (miss.length) out.push(`${names(miss)} 과목표를 확인하지 못해 추천할 수 없습니다.`);
+    if (thin.length) out.push(`${names(thin)}은 과목표의 일부만 확인해 추천이 적거나 나오지 않을 수 있습니다.`);
+    if (none.length) out.push(`${names(none)}은 몇 과목을 고르는지 확인하지 못해 추천 과목을 모두 담았습니다. 학교의 과목 선택 안내서에 맞춰 줄여 주세요.`);
+    if (t.partialTable && !miss.length && !thin.length) out.push('편제표에서 읽지 못한 과목이 있어, 목록에 없는 과목도 학교에서 열릴 수 있습니다.');
+    if (part.length) out.push(`${names(part)}은 편제표에서 읽지 못한 선택 묶음이 더 있을 수 있습니다.`);
+    if (S.school.importedFrom) {
+      if (!t.cohort) out.push('몇 년도 입학생의 편제표인지 확인하지 못했습니다.');
+      out.push('프로그램으로 읽은 자료라 원본 편제표와 하나씩 대조하지 않았습니다. 신청 전에 학교 안내로 확인해 주세요.');
+    }
+    return out;
+  }
+  const dataNoteBox = () => { const n = dataNotes(); return n.length ? el('div', { class: 'data-note', role: 'note', html: `<b>학교 자료 확인</b><ul>${n.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` }) : null; };
+  const partial = () => !!(S.track && S.track.partialTable);   // 과목 목록이 일부뿐이면 '미개설'이라고 말하지 않는다
+  const rulesBox = () => { const r = (S.track && S.track.rules) || []; return r.length ? el('div', { class: 'data-note rules', role: 'note', html: `<b>우리 학교 선택 규칙</b><ul>${r.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` }) : null; };
   /* 학점배당표 — 입학연도별로 따로 있으면 그 표, 없으면 학교 공통 표 */
   const planOf = track => (track && track.creditPlan) || (S.school && S.school.creditPlan) || null;
   /* 모두가 듣는 학교 지정 과목 (과정에 딸린 배당표가 있을 때만 안다) */
@@ -355,6 +376,7 @@
     $('#hSchool').textContent = `${data.name}` + (data.region ? ` · ${data.region.sido} ${data.region.sigungu}` : '');
     const pv = data.provenance || {};
     $('#schoolNote').innerHTML = `편제 출처: ${provLine(pv.curriculum)}<br>학업성취 출처: ${provLine(pv.achievement)}<br>유형: <b>${esc(data.schoolType || '미기재')}</b>`;
+    S.undo = null;
     $('#schoolBody').hidden = false;
     if (syncRegionSelects) syncRegionSelects(path);
     $('#schoolSel').value = path;
@@ -373,7 +395,7 @@
     tracks.forEach(t => {
       const b = el('button', { type: 'button', text: t.label, class: t === S.track ? 'on' : '' });
       b.onclick = () => {
-        S.track = t; if (S.profile) S.profile.trackId = t.trackId;
+        S.track = t; S.undo = null; if (S.profile) S.profile.trackId = t.trackId;
         S.selected.clear(); S.taken.clear();
         $$('#trackSeg button').forEach(x => x.classList.toggle('on', x === b));
         renderCurriculum(); renderBuilder(); persist('과정 변경', t.label);
@@ -387,13 +409,15 @@
   function renderCurriculum() {
     const grid = $('#currGrid'); grid.innerHTML = '';
     if (!S.track) { grid.appendChild(el('p', { class: 'note', text: '편제 정보가 없습니다.' })); return; }
+    const dn = dataNoteBox(); if (dn) grid.appendChild(dn);
+    const rb = rulesBox(); if (rb) grid.appendChild(rb);
     (S.track.phases || []).forEach(p => {
       const col = el('div', { class: 'curr-col' });
       col.appendChild(el('h4', { text: p.label }));
       const bits = [];
       if (p.requiredPickCount) bits.push(`이 구간에서 ${p.requiredPickCount}과목 선택`);
       if (p.totalCredits) bits.push(`총 ${p.totalCredits}학점`);
-      col.appendChild(el('span', { class: 'rule', text: bits.join(' · ') || '선택 규칙 미기재' }));
+      col.appendChild(el('span', { class: 'rule', text: bits.join(' · ') || (p.open ? '모두 듣는 과목이거나, 고르는 방법을 확인하지 못한 과목' : '선택 규칙 미기재') }));
       const pool = el('div', { class: 'pool' });
       (p.options || []).forEach(o => {
         const chip = el('span', { class: 'pill cat-' + Core.normCat(o.category), title: `${o.area} · ${o.category} · ${o.credits || '?'}학점` });
@@ -493,7 +517,7 @@
     const ilban = rg.groups.find(g => g.schoolType === '일반고') || rg.groups[0];
     const jasa = rg.groups.find(g => g.schoolType === '자사고') || rg.groups[rg.groups.length - 1];
     note.innerHTML = `— 자사고 ${jasa.members.length} + 일반고 ${ilban.members.length} <span class="badge b-real">실측</span>` +
-      ` · 기준연도: 내 학교 ${yearBadge(schoolProv('achievement'))} / 참조군 ${yearBadge(rg.provenance)}`;
+      ` · 기준연도: 내 학교 ${yearBadge(schoolProv('achievement'))}${m && m.elective23Basis ? ' ' + esc(m.elective23Basis) : ''} / 참조군 ${yearBadge(rg.provenance)}`;
 
     if (!m) {
       host.appendChild(el('p', { class: 'note', html: '내 학교의 교과 지표가 <span class="badge none">미입력</span>이라 비교할 수 없습니다. 없는 값은 만들어 넣지 않습니다.' }));
@@ -531,8 +555,8 @@
     const tr3 = el('tr');
     tr3.appendChild(el('td', { html: '<b>2·3학년 선택과목 편성</b><div class="aoc">개설 선택과목 규모(학점 기준 지표). 클수록 진로 맞춤 설계의 폭이 넓다</div>' }));
     [m.elective23, ilban.elective23, jasa.elective23].forEach((v, idx) =>
-      tr3.appendChild(el('td', { class: 'num', html: idx === 0 ? `<b>${v ?? '—'}</b>` : String(v ?? '—') })));
-    tr3.appendChild(el('td', { class: 'num', html: cmpBadge(m.elective23, ilban.elective23) }));
+      tr3.appendChild(el('td', { class: 'num', html: idx === 0 ? `<b>${v ?? '—'}</b>${m.elective23Basis ? `<div class="aoc">${esc(m.elective23Basis)}만</div>` : ''}` : String(v ?? '—') })));
+    tr3.appendChild(el('td', { class: 'num', html: m.elective23Basis ? '<span class="badge none">비교 안 함</span>' : cmpBadge(m.elective23, ilban.elective23) }));
     tb.appendChild(tr3);
 
     /* 전문교과 */
@@ -577,7 +601,7 @@
     });
     if (strong.length) out.push(`<b>강점 축</b> — ${esc(strong.join('·'))} 교과의 학교 평균이 일반고 참조군보다 높습니다. 이 교과에서 세특의 깊이를 만들면 학업역량이 가장 잘 드러납니다.`);
     if (weak.length) out.push(`<b>보완 축</b> — ${esc(weak.join('·'))} 교과 평균이 참조군보다 낮습니다. 이는 <u>학생 개인의 성취가 아니라 학교 평균</u>이며, 같은 등급이라도 학교 맥락에서 읽힌다는 뜻입니다. 해당 교과에서 도전적인 과목을 이수하고 탐구로 보완하세요.`);
-    if (m.elective23 != null && jasa.elective23 != null && m.elective23 < jasa.elective23 * 0.6)
+    if (m.elective23 != null && !m.elective23Basis && jasa.elective23 != null && m.elective23 < jasa.elective23 * 0.6)
       out.push(`<b>선택과목 폭</b> — 자사고 참조군 대비 개설 선택과목 규모가 작습니다. 학교에 없는 과목은 공동교육과정·온라인학교로 이수하고, [과목] 화면에서 직접 추가해 설계에 반영하세요.`);
     if (!pro.length)
       out.push(`<b>전문교과</b> — 고급·실험·과제연구 과목 개설이 확인되지 않습니다. 미개설은 감점 요인이 아니지만, 이공·의약 계열이라면 개인 심화탐구나 R&E로 대체 근거를 만드는 편이 유리합니다.`);
@@ -842,7 +866,7 @@
       note.innerHTML = `<b>★ 표시가 ${esc(S.program.name)} 핵심 과목</b>입니다. ` +
         (any ? '' : '내 학교 편제에 이 학과의 권장 과목이 개설되어 있지 않습니다. ') +
         (missing.length
-          ? `핵심 과목 중 <b>${esc(missing.join(', '))}</b> 은(는) 내 학교에 미개설입니다 — 공동교육과정·온라인학교로 이수하거나 개인 심화탐구로 보완하세요.`
+          ? `핵심 과목 중 <b>${esc(missing.join(', '))}</b> 은(는) ${partial() ? '받은 편제표에서 찾지 못했습니다. 학교에 먼저 확인해 보세요' : '내 학교에 미개설입니다'} — 공동교육과정·온라인학교로 이수하거나 개인 심화탐구로 보완하세요.`
           : '핵심 과목이 모두 내 학교에 개설되어 있습니다.');
       host.appendChild(note);
       host.appendChild(basisNote(S.program));
@@ -1056,16 +1080,18 @@
      "학과를 골랐는데 설계가 안 바뀐다"가 된다. 직접 추가한 과목과 2학년 이수 이력은 유지. */
   function rebuildSelectionForCareer(label) {
     const before = [...S.selected].filter(x => !S.manual.includes(x));
+    const keep = S.undo && S.undo.after === [...S.selected].sort().join('|') ? S.undo.list : before;   // 계열→학과를 잇달아 바꾸면 처음 고른 것을 기억한다
     S.selected = new Set(S.manual);          // 직접 추가 과목만 남긴다
     S.topicIdx = {};
     const out = $('#designOut'); if (out) out.innerHTML = '';
     autoSelectRecommended();
+    S.undo = keep.some(x => !S.selected.has(x)) ? { list: keep, lost: keep.filter(x => !S.selected.has(x)), after: [...S.selected].sort().join('|') } : null;
     renderBuilder();
     if (before.length) {
       const dropped = before.filter(x => !S.selected.has(x));
       banner('info', `${label} 기준으로 과목 선택을 다시 잡았습니다.`,
         dropped.length
-          ? `이전 진로 기준으로 골랐던 ${dropped.length}과목(${dropped.slice(0, 5).join(', ')}${dropped.length > 5 ? ' 외' : ''})은 해제했습니다. 계속 이수할 과목이면 목록에서 다시 고르면 됩니다.`
+          ? `이전 진로 기준으로 골랐던 ${dropped.length}과목(${dropped.slice(0, 5).join(', ')}${dropped.length > 5 ? ' 외' : ''})은 해제했습니다. [과목] 화면 위의 [되돌리기]로 예전 과목을 다시 담을 수 있습니다.`
           : '이전 선택은 새 진로에서도 권장 과목이라 그대로 유지했습니다.',
         { replaceKey: 'career-rebuild' });
     }
@@ -1116,11 +1142,28 @@
     /* 설계 대상 학기 풀 — 진로 관련 교과군 과목을 먼저, 그 외는 접어서 보여 준다.
        ★ 사회계열 학생 화면에 물리학·고급 물리학이 잔뜩 깔려 있으면 설계가 이과로 보인다. */
     const picks = phasePicks(design);
+    if (S.undo) {
+      const u = el('div', { class: 'undo-bar', role: 'status' }, [el('p', { html: `학과에 맞추면서 전에 고른 <b>${S.undo.lost.length}과목</b>을 뺐습니다. <span class="note">${esc(S.undo.lost.slice(0, 4).join(', '))}${S.undo.lost.length > 4 ? ' 외' : ''}</span>` })]);
+      u.appendChild(el('button', { class: 'btn sm', type: 'button', text: '되돌리기', onclick: () => { S.selected = new Set([...S.undo.list, ...S.manual]); S.undo = null; renderBuilder(); persist('과목 선택 되돌리기'); } }));
+      u.appendChild(el('button', { class: 'btn sm ghost', type: 'button', text: '이대로 두기', onclick: () => { S.undo = null; renderBuilder(); } }));
+      builder.appendChild(u);
+    }
+    const dn = dataNoteBox(); if (dn) builder.appendChild(dn);
+    const rb = rulesBox(); if (rb) builder.appendChild(rb);
+    const lack = design.filter(p => p.requiredPickCount && (picks.get(p) || []).length < p.requiredPickCount);
+    if (lack.length) {
+      const names = lack.map(p => p.label.replace(/ \(택.*\)$/, ''));
+      const jump = el('button', { class: 'lack-bar', type: 'button', html: `<span>덜 채운 묶음 <b>${lack.length}곳</b> <span class="note">${esc(names.slice(0, 2).join(', '))}${names.length > 2 ? ' 외' : ''}</span></span><span class="go" aria-hidden="true">이동 ↓</span>` });
+      jump.onclick = () => { const t = $$('#builder .pool-group.lack').find(Boolean); if (t) { t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); t.focus({ preventScroll: true }); } };
+      builder.appendChild(jump);
+    }
     design.forEach(p => {
-      const g = el('div', { class: 'pool-group' });
-      const picked = (picks.get(p) || []).length;
-      const rule = p.requiredPickCount ? `${picked} / ${p.requiredPickCount}과목 선택` : `${picked}과목 선택`;
+      const picked = (picks.get(p) || []).length, cap = p.requiredPickCount, over = cap ? Math.max(0, picked - cap) : 0, less = cap ? Math.max(0, cap - picked) : 0;
+      const g = el('div', { class: 'pool-group' + (over ? ' over' : less ? ' lack' : ''), tabindex: '-1' });
+      const rule = cap ? `${picked} / ${cap}과목` + (over ? ` · ${over}과목 넘음` : less ? ` · ${less}과목 남음` : ' · 다 골랐어요') : `${picked}과목 선택`;
       g.appendChild(el('div', { class: 'gh', html: `<span>${esc(p.label)}</span><span class="rule">${esc(rule)}</span>` }));
+      if (over) g.appendChild(el('p', { class: 'over-msg', role: 'alert', text: `이 묶음은 ${cap}과목까지만 고를 수 있습니다. ${over}과목을 눌러서 빼 주세요.` }));
+      if (p.open && p.grade && (S.track.pickInfo || {})[p.grade] !== 'none') g.appendChild(el('p', { class: 'note', text: '모두 듣는 학교 지정 과목이거나, 고르는 방법을 확인하지 못한 과목입니다.' }));
 
       const opts = p.options || [];
       const hasFocus = !!(ctx() && (ctx().focusAreas || []).length);
@@ -1131,7 +1174,7 @@
         const gt = gapTagsFor(o.subject);
         const b = el('span', {
           class: 'opt' + (S.selected.has(o.subject) ? ' sel' : '') + (rec ? ' rec' : '') + (lvl === 'core' ? ' core' : '') + (gt.length ? ' gapfill' : ''),
-          title: `${o.area} · ${o.category} · ${o.credits || 3}학점` + (gt.length ? ` · 보완: ${gt.join('·')}` : ''),
+          title: `${o.area} · ${o.category} · ${o.credits ? o.credits + '학점' : '학점 미확인'}` + (gt.length ? ` · 보완: ${gt.join('·')}` : ''),
           role: 'button', tabindex: '0', 'aria-pressed': String(S.selected.has(o.subject)), dataset: { sub: o.subject },
         });
         b.onkeydown = e => {
@@ -1166,7 +1209,10 @@
         if (far.length) {
           const pickedFar = far.filter(o => S.selected.has(o.subject)).length;
           const det = el('details', { style: 'margin-top:10px' });
-          if (pickedFar || S.showFar) det.open = true;
+          /* 학과 관련 과목만으로 이 묶음을 다 채울 수 없으면 나머지 목록도 바로 펼친다 */
+          const short = cap && near.filter(o => !S.taken.has(o.subject)).length < cap;
+          if (pickedFar || S.showFar || (short && less)) det.open = true;
+          if (short && less) g.appendChild(el('p', { class: 'note', text: '학과 관련 과목만으로는 다 채울 수 없어 다른 교과 과목도 함께 보여 드려요. 관심 있는 과목을 골라 주세요.' }));
           det.appendChild(el('summary', { class: 'note', style: 'cursor:pointer',
             html: `그 외 개설 과목 ${far.length}개 보기 <span class="note" style="font-size:11px">— ` +
               `${esc(((ctx() && ctx().focusAreas) || []).join('·'))} 밖 교과군` +
@@ -1174,7 +1220,7 @@
           const pl2 = el('div', { class: 'pool', style: 'margin-top:8px' });
           far.forEach(o => pl2.appendChild(chip(o)));
           det.appendChild(pl2);
-          det.addEventListener('toggle', () => { S.showFar = det.open; });
+          $('summary', det).addEventListener('click', () => { S.showFar = !det.open; });   // 저절로 펼친 것은 다른 묶음에 번지지 않게 직접 누른 때만 기억한다
           g.appendChild(det);
         }
       }
@@ -1208,7 +1254,7 @@
     }
 
     const pc = pickCounts();
-    $('#pickCount').innerHTML = `<b>${pc.picked}</b>${pc.need ? ` / ${pc.need}` : ''}과목 골랐어요`;
+    $('#pickCount').innerHTML = `<b>${pc.picked}</b>${pc.need ? ` / ${pc.need}` : ''}과목 골랐어요` + (pc.over ? ` <span class="over-n">${pc.over}과목 넘음</span>` : '') + (pc.need && pc.extra ? ` <span class="note">그 밖 ${pc.extra}</span>` : '');
     $('#designCtx').textContent = [
       ctxName() + (ctxIsProgram() ? '' : ' 계열'),
       ((S.profile && S.profile.entryGrade) || 2) + '학년 준비',
@@ -1311,7 +1357,7 @@
       (S.track.phases || []).forEach(p => (p.options || []).forEach(o => offered.add(o.subject)));
       fixedSubjects().forEach(x => offered.add(x.subject));
       const notOffered = missing.filter(mm => ![...offered].some(o => o.includes(mm) || mm.includes(o)));
-      if (notOffered.length) ul.appendChild(el('li', { html: `이 중 <b>학교에 미개설</b>: ${esc(notOffered.slice(0, 8).join(', '))} — 미개설은 감점 요인이 아닙니다. 동아리·개인 심화탐구·외부 프로그램으로 대체 근거를 만드는 편이 평가에서 유리합니다.` }));
+      if (notOffered.length) ul.appendChild(el('li', { html: `이 중 <b>${partial() ? '받은 편제표에서 찾지 못한 과목' : '학교에 미개설'}</b>: ${esc(notOffered.slice(0, 8).join(', '))} — 미개설은 감점 요인이 아닙니다. 동아리·개인 심화탐구·외부 프로그램으로 대체 근거를 만드는 편이 평가에서 유리합니다.` }));
     }
     if ((S.profile && S.profile.entryGrade) === 3 && S.taken.size) {
       ul.appendChild(el('li', { html: `<b>3학년 설계 원칙:</b> 2학년에 이수한 ${esc([...S.taken].slice(0, 5).join(', '))} 와 <b>연속성</b>이 보이는 3학년 과목을 우선하세요. 선수과목 없이 상위 진로선택으로 건너뛰면 세특에서 깊이가 얕게 읽힙니다.` }));
@@ -1481,7 +1527,7 @@
      =========================================================== */
   /* PRO 1.3 · 자료 출처 표기 — 기준연도는 근거가 있을 때만, 없으면 '미기재' (지어내지 않음) */
   const yearBadge = pv => pv && pv.baseYear ? `<b>${pv.baseYear}학년도</b>` : '<span class="badge none">학년도 미기재</span>';
-  const confBadge = pv => `<span class="badge ${pv && pv.confidence === '내부 정리' ? 'none' : 'ok'}">${esc((pv && pv.confidence) || '출처 미기재')}</span>`;
+  const confBadge = pv => `<span class="badge ${pv && pv.confidence === '공개데이터' || pv && !/정리/.test(pv.confidence) ? 'ok' : 'none'}">${esc(pv && pv.confidence === '자동 정리' ? '자동 정리 · 원본 대조 전' : (pv && pv.confidence) || '출처 미기재')}</span>`;
   const provLine = pv => pv ? `${esc(pv.source)} · ${yearBadge(pv)} ${confBadge(pv)}` : '<span class="badge none">출처 미기재</span>';
   const schoolProv = (k) => (S.school && S.school.provenance && S.school.provenance[k]) || null;
 
@@ -1512,16 +1558,28 @@
     const at = s => design.filter(ph => (ph.options || []).some(o => o.subject === s));
     const list = [...S.selected].map(s => [s, at(s)]).filter(x => x[1].length);
     list.filter(x => x[1].length === 1).forEach(([s, a]) => m.get(a[0]).push(s));
-    list.filter(x => x[1].length > 1).forEach(([s, a]) => m.get(a.find(ph => !ph.requiredPickCount || m.get(ph).length < ph.requiredPickCount) || a[0]).push(s));
+    const room = ph => !ph.requiredPickCount || m.get(ph).length < ph.requiredPickCount;
+    const place = (s, a, seen) => {
+      const free = a.find(room); if (free) { m.get(free).push(s); return true; }
+      return a.some(ph => !seen.has(ph) && seen.add(ph) && m.get(ph).some((x, i) => {
+        const b = at(x); if (b.length < 2) return false;
+        m.get(ph).splice(i, 1);
+        if (place(x, b.filter(q => q !== ph), seen)) { m.get(ph).push(s); return true; }
+        m.get(ph).splice(i, 0, x); return false;
+      }));
+    };
+    list.filter(x => x[1].length > 1).forEach(([s, a]) => { if (!place(s, a, new Set())) m.get(a[0]).push(s); });
     m.forEach((v, ph) => { const o = (ph.options || []).map(x => x.subject); v.sort((x, y) => o.indexOf(x) - o.indexOf(y)); });
     return m;
   }
   function pickCounts() {
     const { design } = phasesInScope(), m = phasePicks(design);
-    return {
-      need: design.reduce((n, ph) => n + (ph.requiredPickCount || 0), 0),
-      picked: [...m.values()].reduce((n, a) => n + a.length, 0),
-    };
+    const need = design.reduce((n, ph) => n + (ph.requiredPickCount || 0), 0), all = [...m.values()].reduce((n, a) => n + a.length, 0);
+    if (!need) return { need, picked: all, over: 0, extra: 0 };
+    /* 고를 수를 아는 묶음만 센다. 넘친 과목과, 고를 수를 모르는 과목은 따로 알린다 */
+    const capped = design.filter(ph => ph.requiredPickCount), got = capped.reduce((n, ph) => n + m.get(ph).length, 0);
+    const picked = capped.reduce((n, ph) => n + Math.min(m.get(ph).length, ph.requiredPickCount), 0);
+    return { need, picked, over: got - picked, extra: all - got };
   }
   /* 과목의 편제표 정보(교과·구분·학점)와 홈에서 쓰는 교과 묶음 */
   function subjectMeta(sub) {
@@ -1545,7 +1603,7 @@
     $$('#designOut .inq[data-sub]').forEach(b => { const h = $('h4', b); if (h) topics[b.dataset.sub] = h.textContent.split(' — ').slice(1).join(' — '); });
 
     const { design, taken } = phasesInScope();
-    const { need, picked } = pickCounts();
+    const { need, picked, over, extra } = pickCounts();
     const nTopic = Object.keys(topics).length;
     const openStep = st => { go(st.key); if (st.key === 'design') showDesignPane(st.pane || 'pick'); };
     const steps = [
@@ -1558,7 +1616,7 @@
     ];
     const pct = need ? Math.min(100, Math.round(picked / need * 100)) : 0;
     $('#homeMeter').innerHTML = need
-      ? `<p><b>${picked}</b><span>/ ${need}과목</span></p><div class="track" role="progressbar" aria-label="고른 과목" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${picked}"><i style="width:${pct}%"></i></div>`
+      ? `<p><b>${picked}</b><span>/ ${need}과목${over ? ` · ${over}과목 넘음` : ''}${extra ? ` · 그 밖 ${extra}과목` : ''}</span></p><div class="track" role="progressbar" aria-label="고른 과목" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${picked}"><i style="width:${pct}%"></i></div>`
       : `<p><b>${picked}</b><span>과목 골랐어요</span></p>`;
     const prog = $('#homeProg'); prog.innerHTML = '';
     steps.forEach(st => {
@@ -1575,7 +1633,8 @@
     /* 우리 학교에 없는 핵심 과목 — 로드맵이 비거나 얇은 이유를 바로 알 수 있게 한다 */
     const off = offeredSet(), miss = ((S.program && S.program.coreSubjects) || []).filter(x => !hasSub(off, x) && !S.manual.includes(x));
     const mb = $('#homeMiss'); mb.hidden = !miss.length;
-    mb.innerHTML = miss.length ? `<p><b>우리 학교에 없는 핵심 과목</b> ${esc(miss.join(', '))}</p>` +
+    mb.innerHTML = miss.length ? `<p><b>${partial() ? '편제표에서 찾지 못한 핵심 과목' : '우리 학교에 없는 핵심 과목'}</b> ${esc(miss.join(', '))}</p>` +
+      (partial() ? '<p class="note">학교 자료가 일부뿐이라 실제로는 열릴 수 있습니다. 먼저 학교에 확인해 주세요.</p>' : '') +
       `<p class="note">공동교육과정이나 온라인학교에서 들을 수 있는지 학교에 물어보세요. 듣기로 했다면 [과목] 화면 아래에서 직접 추가할 수 있습니다.</p>` : '';
 
     const cols = [];
@@ -1585,7 +1644,7 @@
     design.forEach(ph => {
       const items = hp.get(ph), c = bySem && ph.grade && cols.find(x => !x.done && x.ph.grade === ph.grade);
       if (!c) { cols.push({ ph: { ...ph }, label: ph.label, items: items.slice(), parts: [{ ph, items }] }); return; }
-      c.ph.requiredPickCount += ph.requiredPickCount || 0; c.items.push(...items); c.parts.push({ ph, items });
+      c.ph.requiredPickCount = (c.ph.requiredPickCount || 0) + (ph.requiredPickCount || 0); c.items.push(...items); c.parts.push({ ph, items });
     });
     if (S.manual.length) cols.push({ label: '직접 추가 (공동교육과정 등)', items: S.manual.slice(), manual: true });
     if (!cols.length) grid.appendChild(el('p', { class: 'note', text: '이 학교의 편제 데이터가 없어 로드맵을 그릴 수 없습니다.' }));
@@ -1595,16 +1654,16 @@
       tabs.appendChild(el('button', { type: 'button', role: 'tab', class: on ? 'on' : '', 'aria-selected': String(on),
         text: c.ph && c.ph.grade ? c.ph.grade + '학년' : c.manual ? '직접 추가' : c.label, onclick: () => { homeCol = i; renderHome(); } }));
       const col = el('section', { class: 'hcol' + (on ? ' on' : '') + (c.done ? ' past' : '') });
-      const req = c.ph && c.ph.requiredPickCount;
+      const req = c.ph && c.ph.requiredPickCount, capped = (c.parts || []).filter(x => x.ph.requiredPickCount).reduce((n, x) => n + x.items.length, 0), rest = (c.parts || []).reduce((n, x) => n + x.items.length, 0) - capped;
       /* 같은 학년 구간이 하나뿐이면 "2학년"만, 여러 개면 편제표 이름을 그대로 쓴다 */
       const only = c.ph && c.ph.grade && cols.filter(x => x.ph && x.ph.grade === c.ph.grade).length === 1;
-      col.appendChild(el('h3', { title: c.label, html: `${esc(only ? c.ph.grade + '학년' : c.label)}<span>${c.done ? '이수 완료' : req ? `${c.items.length} / ${req}과목` : c.items.length + '과목'}</span>` }));
+      col.appendChild(el('h3', { title: c.label, html: `${esc(only ? c.ph.grade + '학년' : c.label)}<span>${c.done ? '이수 완료' : req ? `${capped} / ${req}과목${rest ? ` · 그 밖 ${rest}` : ''}` : c.items.length + '과목'}</span>` }));
       const ul = el('ul');
       const heads = new Map();
       if (c.parts && (c.parts.length > 1 || c.parts[0].ph.semesters)) { c.items = []; c.parts.forEach(x => { heads.set(c.items.length, x); c.items.push(...x.items); if (!x.items.length) c.items.push(null); }); }
       c.items.forEach((sub, k) => {
         const hd = heads.get(k);
-        if (hd) ul.appendChild(el('li', { class: 'sem', html: `<b>${esc(hd.ph.label.replace(/^\d학년 /, '').replace(/ \(택\d+\)$/, ''))}</b><span>${hd.items.length} / ${hd.ph.requiredPickCount}</span>` }));
+        if (hd) ul.appendChild(el('li', { class: 'sem', html: `<b>${esc(hd.ph.label.replace(/^\d학년 /, '').replace(/ \(택\d+\)$/, ''))}</b><span>${hd.ph.requiredPickCount ? `${hd.items.length} / ${hd.ph.requiredPickCount}` : hd.items.length + '과목'}</span>` }));
         if (sub === null) return;
         const lvl = recLevel(sub), gt = c.done ? [] : gapTagsFor(sub);
         const li = el('li', { class: lvl || '', role: 'button', tabindex: '0', dataset: { sub } });
@@ -1623,11 +1682,13 @@
       col.appendChild(ul);
       const fx = c.ph && c.ph.grade ? fixedSubjects(c.ph.grade) : [];
       if (fx.length) col.appendChild(el('details', { class: 'fixed' }, [el('summary', { text: `모두 듣는 과목 ${fx.length}개` }), el('p', { text: fx.map(x => x.subject).join(', ') })]));
-      if (!c.done && !c.manual && req && c.items.length < req)
-        col.appendChild(el('button', { class: 'more', type: 'button', text: `과목 ${req - c.items.length}개 더 고르기`, onclick: () => { go('design'); showDesignPane('pick'); } }));
+      if (!c.done && !c.manual && req && capped < req)
+        col.appendChild(el('button', { class: 'more', type: 'button', text: `과목 ${req - capped}개 더 고르기`, onclick: () => { go('design'); showDesignPane('pick'); } }));
       grid.appendChild(col);
     });
     renderSnaps();
+    const hn = dataNoteBox(), old = $('#homeData'); if (old) old.remove();
+    if (hn) { hn.id = 'homeData'; $('#homeNote').before(hn); }
     $('#homeNote').innerHTML = '<mark>형광펜</mark> 표시는 이 학과의 핵심 과목입니다. 과목을 누르면 탐구 주제를 볼 수 있어요. ' +
       (bySem ? '' : '우리 학교 편제표가 <b>학년 단위</b>라 1·2학기는 나누지 않았습니다.') +
       (cohortGap() ? ` <b>${S.track.cohort - 1}학년도 입학생 편제표를 확인하지 못해 ${S.track.cohort}학년도 입학생 표로 보여 줍니다.</b> 실제 과목은 학교에 확인해 주세요.` : '') +
@@ -2583,6 +2644,7 @@
     if (!school) r.appendChild(el('p', { text: '학교가 선택되지 않았습니다.' }));
     else {
       r.appendChild(el('p', { html: `<b>${esc(school.name)}</b> (${esc(school.schoolType || '유형 미기재')}) · 과정: ${esc(S.track ? S.track.label : '-')}<br><span class="note">편제 출처: ${provLine((school.provenance || {}).curriculum)}<br>학업성취 출처: ${provLine((school.provenance || {}).achievement)}</span>` }));
+      const dn = dataNoteBox(); if (dn) r.appendChild(dn);
       const t = el('table');
       t.innerHTML = '<thead><tr><th>구간</th><th>선택 규칙</th><th>개설 과목 수</th><th>진로+융합선택 수</th></tr></thead>';
       const tb = el('tbody');
@@ -2672,7 +2734,7 @@
         const isManual = S.manual.includes(s);
         const lv = recLevel(s);
         [s, isManual ? '공동교육과정·전문교과' : (o.area || '-'), isManual ? '직접 추가' : (o.category || '-'),
-         String(o.credits || 3), lv === 'core' ? '★ 핵심' : lv === 'rec' ? '★ 권장' : '자유 선택']
+         String(o.credits || '미확인'), lv === 'core' ? '★ 핵심' : lv === 'rec' ? '★ 권장' : '자유 선택']
           .forEach(v => tr.appendChild(el('td', { text: v })));
         tb.appendChild(tr);
       });

@@ -25,7 +25,8 @@ const CORE_AREAS = ['국어', '수학', '영어', '과학', '사회'];
 
 /* ---- PRO 1.3: 출처(provenance) — 출처·기준연도·신뢰도·근거·기록일 ----
    근거(evidence)가 없는 출처는 넣지 않는다. 기준연도를 모르면 null(미기재)로 두고 지어내지 않는다. */
-const CONFIDENCE = ['공개데이터', '학교 제공', '공식 문서', '내부 정리', '검색 확인'];
+/* '자동 정리' = 공시 문서를 프로그램으로 읽어 옮겼고 원본과 하나씩 대조하지 않은 자료 (tools/import-dash.py) */
+const CONFIDENCE = ['공개데이터', '자동 정리', '학교 제공', '공식 문서', '내부 정리', '검색 확인'];
 const provStats = { files: 0, unknownYear: [] };
 function checkProv(f, prov, label) {
   const at = label ? `provenance.${label}` : 'provenance';
@@ -86,7 +87,7 @@ for (const entry of schoolPaths) {
     t.phases.forEach(p => {
       // grade가 null이면 "학년 공통·학교지정 구간"으로 보고 통과시킨다 (앱은 두 학년 모두에 노출)
       if (p.grade != null && ![2, 3].includes(p.grade)) err(f, `${t.label} / ${p.label}: grade는 2, 3 또는 null이어야 합니다 (${p.grade})`);
-      if (p.grade != null && !p.requiredPickCount) warn(f, `${t.label} / ${p.label}: requiredPickCount(선택 과목 수)가 없습니다`);
+      if (p.grade != null && !p.requiredPickCount && !p.open) warn(f, `${t.label} / ${p.label}: requiredPickCount(선택 과목 수)가 없습니다`);
       if (!Array.isArray(p.options) || !p.options.length) { warn(f, `${t.label} / ${p.label}: 개설 과목(options)이 비어 있습니다`); return; }
       p.options.forEach(o => {
         if (!o.subject) err(f, `${p.label}: subject 없는 과목 항목이 있습니다`);
