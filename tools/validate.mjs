@@ -231,9 +231,32 @@ if (pidx) {
   });
 }
 
+/* ---- 고급·심화 과목과 공동교육과정 안내 (PRO 2.5) ---- */
+const adv = readJSON('advanced.json');
+if (adv) {
+  const f = 'advanced.json', names = new Set((adv.subjects || []).map(s => s.name)), sido = ((regions && regions.sido) || []).map(s => s.name);
+  const progIds = ((pidx && pidx.programs) || []).map(p => p.programId), majIds = ((midx && midx.majors) || []).map(m => m.majorId);
+  (adv.subjects || []).forEach(s => {
+    if (!(adv.tiers || {})[s.tier]) err(f, `"${s.name}": 구분 "${s.tier}"이(가) tiers에 없습니다`);
+    ['must', 'should', 'next'].forEach(k => { if (!Array.isArray(s[k])) err(f, `"${s.name}": ${k}는 배열이어야 합니다`); });
+    if (s.topics && !(s.units || []).length) err(f, `"${s.name}": 전용 주제가 있으면 배우는 내용(units)도 있어야 합니다`);
+    (s.topics || []).forEach(t => {
+      ['title', 'background', 'question', 'method', 'output', 'setuk', 'extend', 'codes', 'fit'].forEach(k => { if (!t[k] || !t[k].length) err(f, `"${s.name}" 주제 "${t.title}": ${k} 항목이 비어 있습니다`); });
+      (t.codes || []).forEach(c => { if (!c.startsWith(s.code)) err(f, `"${s.name}" 주제 "${t.title}": 성취기준 ${c}는 이 과목 것이 아닙니다`); });
+      (t.fit || []).forEach(x => { if (!progIds.includes(x) && !majIds.includes(x)) err(f, `"${s.name}" 주제 "${t.title}": fit의 "${x}"은(는) 없는 학과·계열입니다`); });
+    });
+  });
+  [['programs', progIds], ['majors', majIds]].forEach(([k, ids]) => Object.entries(adv[k] || {}).forEach(([id, l]) => {
+    if (!ids.includes(id)) err(f, `${k}의 "${id}"은(는) 없는 학과·계열입니다`);
+    l.forEach(n => { if (!names.has(n)) err(f, `${k}.${id}: "${n}"이(가) subjects에 없습니다`); });
+  }));
+  if (!(adv.national || []).length) err(f, 'national(전국 안내 누리집)이 없습니다');
+  sido.forEach(n => { if (!(adv.regions || {})[n]) err(f, `${n}: regions에 없습니다 (확인된 누리집이 없으면 빈 배열)`); });
+}
+
 /* ---- PRO 1.3: 파일 단위 출처 ---- */
 [['regions.json', regions], ['reference-groups.json', ref], ['research/subjects.json', res], ['majors/index.json', midx], ['programs/index.json', pidx],
- ['snu-analysis.json', readJSON('snu-analysis.json')], ['subject-map-2015.json', readJSON('subject-map-2015.json')]]
+ ['snu-analysis.json', readJSON('snu-analysis.json')], ['subject-map-2015.json', readJSON('subject-map-2015.json')], ['advanced.json', adv]]
   .forEach(([f, d]) => { if (d) checkProv(f, d.provenance); });
 if (midx) (midx.majors || []).forEach(m => { const d = readJSON(m.path); if (d) (d.recommendedSubjects || []).forEach(x => String(x).split(/\s*(?:또는|\/)\s*/).forEach(n => noteSub(n.replace(/\(.*?\)/g, '').trim(), m.path))); });
 if (pidx) (pidx.programs || []).forEach(p => { const d = readJSON(p.path); if (d) [...(d.coreSubjects || []), ...(d.recommendedSubjects || [])].forEach(x => String(x).split(/\s*(?:또는|\/)\s*/).forEach(n => noteSub(n.replace(/\(.*?\)/g, '').trim(), p.path))); });

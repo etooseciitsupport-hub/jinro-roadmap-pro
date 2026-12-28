@@ -406,6 +406,64 @@
     renderCurriculum();
   }
 
+  /* ---------- 고급·심화 과목 (자료·판정은 advanced.js) ---------- */
+  /* 편제표에서 학점을 읽지 못한 과목은 성적 공시의 과목명 옆 괄호 숫자(학점)로 채운다 */
+  const achCredits = new WeakMap();      // 학교마다 한 번만 만든다
+  function achCredit(subject) {
+    if (!S.school) return null;
+    let m = achCredits.get(S.school);
+    if (!m) {
+      m = new Map();
+      ((S.school.subjectAchievement || {}).rows || []).forEach(r => { const k = normSub(r.subject); if (r.credits && !m.has(k)) m.set(k, r.credits); });
+      achCredits.set(S.school, m);
+    }
+    return m.get(normSub(subject)) || null;
+  }
+  const is2015 = () => !!(S.track && S.track.curriculum === '2015');
+  /* 3학년 과목표가 없거나 일부뿐이면 '우리 학교에 없다'고 말하지 않는다 */
+  const lackG3 = () => partial() || ['miss', 'thin'].includes(((S.track && S.track.pickInfo) || {})[3]) ||
+    !((S.track && S.track.phases) || []).some(p => p.grade !== 2 && (p.options || []).length);
+  const advList = () => is2015() ? [] : Advanced.recommend(S.program && S.program.programId, S.major && S.major.majorId);
+  const advTopics = name => is2015() ? [] : Advanced.topicsFor(name, S.program && S.program.programId, S.major && S.major.majorId);
+  const isAdvRec = name => { const s = Advanced.find(name); return !!s && advList().some(x => x.name === s.name); };
+  const tierTag = t => `<span class="advtag t-${t === '고급' ? 'adv' : t === '심화' ? 'deep' : 'lab'}">${esc(t)}</span>`;
+  const jointLinks = () => Advanced.links(S.school && S.school.region && S.school.region.sido)
+    .map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join(' · ');
+  const unitList = s => `<ul class="advunits">${(s.units || []).map(u => `<li><b>${esc(u.name)}</b> ${esc(u.points)}</li>`).join('')}</ul>`;
+
+  /* 고급 / 실험·연구 / 심화로 나눠 보여 준다. 편제표와 성적 공시(실제 운영)를 함께 본다 */
+  function advancedInSchool() {
+    const seen = new Map();
+    const add = (name, grade, credits, from) => {
+      const tier = Advanced.tierOf(name), k = Advanced.norm(name);
+      if (tier && !seen.has(k)) seen.set(k, { name, tier, grade, credits, from });
+    };
+    ((S.track && S.track.phases) || []).forEach(p => (p.options || []).forEach(o => add(o.subject, p.grade, o.credits || achCredit(o.subject), 'plan')));
+    fixedSubjects().forEach(x => add(x.subject, null, x.credits, 'plan'));
+    ((S.school && S.school.professionalSubjects) || []).forEach(x => add(x.name, x.grade, achCredit(x.name), 'plan'));
+    (((S.school && S.school.subjectAchievement) || {}).rows || []).forEach(r => add(r.subject, Number(r.grade), r.credits, 'ran'));
+    return [...seen.values()];
+  }
+  /* 2015 개정 이름이면 이어지는 2022 개정 과목을 함께 적는다 (고급 수학Ⅰ → 고급 대수) */
+  const oldTo = name => { const s = Advanced.find(name); return s && Advanced.norm(s.name) !== Advanced.norm(name) ? `2022 개정은 ${s.name}` : ''; };
+  function renderAdvancedList() {
+    const pro = $('#proSubj'); pro.innerHTML = '';
+    if (!Advanced.data) { pro.appendChild(el('p', { class: 'note', text: '고급·심화 과목 자료를 불러오지 못했습니다.' })); return; }
+    const list = advancedInSchool(), lack = lackG3();
+    ['고급', '실험·연구', '심화'].forEach(t => {
+      const l = list.filter(x => x.tier === t), row = el('div', { class: 'advrow' });
+      row.appendChild(el('p', { class: 'note', html: `${tierTag(t)} ${esc(Advanced.data.tiers[t] || '')}` }));
+      const pool = el('div', { class: 'chiprow' });
+      l.forEach(x => { const sub = [x.grade ? x.grade + '학년' : '', x.from === 'ran' ? '성적 공시' : '', oldTo(x.name)].filter(Boolean).join(' · ');
+        pool.appendChild(el('span', { class: 'subchip', html: esc(x.name) + (x.credits ? ` (${esc(x.credits)})` : '') + (sub ? ` <span class="note">${esc(sub)}</span>` : '') })); });
+      if (!l.length) pool.appendChild(el('span', { class: 'note', text: lack ? '받은 과목표에서 찾지 못함 (과목표가 일부뿐이라 실제로는 열릴 수 있음)' : '편제표에 없음' }));
+      row.appendChild(pool); pro.appendChild(row);
+    });
+    const none = !list.some(x => x.tier === '고급' && x.from === 'plan');
+    pro.appendChild(el('p', { class: 'note', html: '괄호 안 숫자는 학점입니다. ‘성적 공시’는 편제표에는 없지만 실제로 운영한 과목이며, 이전 교육과정 과목일 수 있습니다.' +
+      (none ? `<br><b>학교 편제표에 고급 과목이 없어도 공동교육과정·온라인학교로 들을 수 있습니다.</b> [과목] 화면에서 진로에 맞는 과목을 추천합니다. ${jointLinks()}` : '') }));
+  }
+
   function renderCurriculum() {
     const grid = $('#currGrid'); grid.innerHTML = '';
     if (!S.track) { grid.appendChild(el('p', { class: 'note', text: '편제 정보가 없습니다.' })); return; }
@@ -420,7 +478,8 @@
       col.appendChild(el('span', { class: 'rule', text: bits.join(' · ') || (p.open ? '모두 듣는 과목이거나, 고르는 방법을 확인하지 못한 과목' : '선택 규칙 미기재') }));
       const pool = el('div', { class: 'pool' });
       (p.options || []).forEach(o => {
-        const chip = el('span', { class: 'pill cat-' + Core.normCat(o.category), title: `${o.area} · ${o.category} · ${o.credits || '?'}학점` });
+        const cr = o.credits || achCredit(o.subject);
+        const chip = el('span', { class: 'pill cat-' + Core.normCat(o.category), title: `${o.area} · ${o.category} · ${cr ? cr + '학점' + (o.credits ? '' : ' (성적 공시 기준)') : '학점 미확인'}`, 'data-cr': cr || null });
         chip.style.borderLeftWidth = '4px';   // 색은 cat-* 구분색을 그대로 쓴다
         chip.textContent = o.subject;
         pool.appendChild(chip);
@@ -430,19 +489,7 @@
       grid.appendChild(col);
     });
 
-    /* 전문교과 */
-    const pro = $('#proSubj'); pro.innerHTML = '';
-    const list = S.school.professionalSubjects || [];
-    if (!list.length) {
-      pro.appendChild(el('p', { class: 'note', html: '전문교과·심화과목 데이터 <span class="badge none">미입력</span> — 편제표에 표기된 명칭 그대로 넣어 주세요. (없으면 빈 배열)' }));
-    } else {
-      const tracks = [...new Set(list.map(x => x.track).filter(Boolean))];
-      if (tracks.length) pro.appendChild(el('p', { class: 'note', style: 'margin-bottom:6px', text: '구분: ' + tracks.join(' / ') }));
-      const pool = el('div', { class: 'chiprow' });
-      list.forEach(x => pool.appendChild(el('span', { class: 'subchip', html:
-        `${esc(x.name)} <span class="cat 전문교과">전문</span>${x.grade ? ` <span class="note" style="font-size:10.5px">${x.grade}학년</span>` : ''}` })));
-      pro.appendChild(pool);
-    }
+    renderAdvancedList();
     renderCreditPlan();
     renderAchievement();
     renderCompareBoard();
@@ -1174,7 +1221,7 @@
         const gt = gapTagsFor(o.subject);
         const b = el('span', {
           class: 'opt' + (S.selected.has(o.subject) ? ' sel' : '') + (rec ? ' rec' : '') + (lvl === 'core' ? ' core' : '') + (gt.length ? ' gapfill' : ''),
-          title: `${o.area} · ${o.category} · ${o.credits ? o.credits + '학점' : '학점 미확인'}` + (gt.length ? ` · 보완: ${gt.join('·')}` : ''),
+          title: `${o.area} · ${o.category} · ${o.credits || achCredit(o.subject) ? creditOf(o.subject) + '학점' : '학점 미확인'}` + (gt.length ? ` · 보완: ${gt.join('·')}` : ''),
           role: 'button', tabindex: '0', 'aria-pressed': String(S.selected.has(o.subject)), dataset: { sub: o.subject },
         });
         b.onkeydown = e => {
@@ -1253,6 +1300,7 @@
       builder.appendChild(g);
     }
 
+    renderAdvancedRec();
     const pc = pickCounts();
     $('#pickCount').innerHTML = `<b>${pc.picked}</b>${pc.need ? ` / ${pc.need}` : ''}과목 골랐어요` + (pc.over ? ` <span class="over-n">${pc.over}과목 넘음</span>` : '') + (pc.need && pc.extra ? ` <span class="note">그 밖 ${pc.extra}</span>` : '');
     $('#designCtx').textContent = [
@@ -1281,9 +1329,92 @@
   }
 
   function creditOf(subject) {
-    let c = 3;
+    let c = null;
     (S.track.phases || []).forEach(p => (p.options || []).forEach(o => { if (o.subject === subject && o.credits) c = o.credits; }));
-    return c;
+    return c || achCredit(subject) || 3;
+  }
+
+  /* ---------- 고급·심화 과목 추천 — 학교에 있으면 학교에서, 없으면 공동교육과정으로 ---------- */
+  function advancedPlan() {
+    const fixed = fixedSubjects().map(x => x.subject), entry = S.profile && S.profile.entryGrade, lack = lackG3();
+    const past = new Set([...S.taken, ...fixed].map(Advanced.norm)), have = new Set([...S.selected, ...past].map(Advanced.norm));
+    return advList().map(s => {
+      const k = Advanced.norm(s.name);
+      return { s, st: Advanced.statusOf(s.name, S.school, S.track, { lack, fixed, entry }), done: have.has(k), taken: past.has(k), has: x => have.has(Advanced.norm(x)) };
+    });
+  }
+  const inSchool = st => st.state === 'offered' || st.state === 'joint';
+  /* [표시 색, 짧은 이름, 설명] */
+  function advRoute(st) {
+    const cr = st.credits || (st.subject && achCredit(st.subject));
+    const g = [st.grade ? st.grade + '학년' : '', cr ? cr + '학점' : ''].filter(Boolean).join(' · ');
+    return {
+      offered: ['ok', '우리 학교에 있음', st.fixed ? '' : g], joint: ['ok', '학교가 공동교육과정으로 편성', g],
+      ran: ['mid', '운영 기록 있음', `성적 공시에 ${st.old ? `이전 교육과정의 ${st.subject} 과목이 ` : ''}${g ? g + '으로 ' : ''}나옵니다. 내 학년 편제에 있는지 확인하고, 없으면 공동교육과정으로 신청하세요.`],
+      unknown: ['mid', '학교 개설 확인 필요', '과목표를 일부만 확인한 학교입니다. 학교에 없으면 공동교육과정으로 신청하세요.'],
+      none: ['ext', '공동교육과정 추천', ''],
+    }[st.state];
+  }
+  const openAdv = new Set();   // 펼쳐 둔 추천 카드
+  function renderAdvancedRec() {
+    const host = $('#advRec'); host.innerHTML = '';
+    if (!Advanced.data) return;
+    host.appendChild(el('h3', { class: 'sec-title', text: '고급·심화 과목으로 이어 가기' }));
+    const say = html => host.appendChild(el('p', { class: 'note', html }));
+    if (!ctx()) { say('[희망 학과] 화면에서 계열이나 학과를 고르면 진로에 맞는 고급·심화 과목을 추천합니다.'); return; }
+    if (is2015()) { say('이 추천은 2022 개정 교육과정 과목 기준이라, 2015 개정 과정에는 적용하지 않습니다.'); return; }
+    const plan = advancedPlan();
+    if (!plan.length) { say(`<b>${esc(ctxName())}</b>에 맞춰 정리한 고급·심화 과목이 아직 없습니다. 들을 과목이 있으면 아래에서 직접 추가해 주세요.`); return; }
+    const out = plan.filter(x => !inSchool(x.st)).length;
+    const byMajor = S.program && Advanced.basisOf(S.program.programId, S.major && S.major.majorId) === 'major';
+    say((byMajor ? `${esc(S.program.name)} 전용 추천은 아직 없어 <b>${esc(S.major.name)} 계열</b> 기준으로 보여 드려요. ` : `<b>${esc(ctxName())}</b> 진로에 맞는 과목입니다. `) +
+      `모두 들을 필요는 없으니 관심 있는 것만 고르세요. ` +
+      (out ? `${plan.length}개 중 ${out}개는 우리 학교 과목표에서 확인되지 않아 공동교육과정·온라인학교를 함께 안내합니다.` : '모두 우리 학교에 있습니다.'));
+    const pickable = new Set(phasesInScope().design.flatMap(p => (p.options || []).map(o => o.subject)));
+    plan.forEach(({ s, st, done, taken, has }) => {
+      const [cls, label, desc] = advRoute(st), key = Advanced.norm(s.name);
+      const card = el('div', { class: 'advcard' + (done ? ' on' : ''), dataset: { adv: s.name } });
+      card.appendChild(el('div', { class: 'advtop', html: `${tierTag(s.tier)}<b>${esc(s.name)}</b><span class="advst ${cls}">${esc(label)}</span>` }));
+      const bits = [], lackPre = s.must.filter(x => !has(x));
+      if (desc) bits.push(esc(desc));
+      if (lackPre.length && !taken) bits.push(`<b>먼저 들을 과목</b> ${esc(lackPre.join(', '))}`);
+      if (s.what) bits.push(`<b>배우는 내용</b> ${esc(s.what)}`);
+      if (bits.length) card.appendChild(el('p', { class: 'note', html: bits.join('<br>') }));
+      const step = x => `<span class="${has(x) ? 'have' : ''}">${esc(x)}${has(x) ? ' ✓' : ''}</span>`, pre = [...s.must, ...s.should];
+      const tp = advTopics(s.name)[0], more = el('details', {});
+      more.open = openAdv.has(s.name);
+      more.appendChild(el('summary', { text: '이수 순서와 배우는 내용 보기' }));
+      more.appendChild(el('div', { class: 'note', html: `<p class="advpath">${[pre.map(step).join(', '), `<b>${esc(s.name)}</b>`, s.next.map(step).join(', ')].filter(Boolean).join(' <i>→</i> ')}</p>` +
+        (s.units ? unitList(s) : '') + (tp ? `<p><b>탐구 주제 예</b> ${esc(tp.title)}</p>` : '') }));
+      more.addEventListener('toggle', () => { more.open ? openAdv.add(s.name) : openAdv.delete(s.name); });
+      if (pre.length || s.next.length || s.units) card.appendChild(more);
+      const name = inSchool(st) ? st.subject : s.name;
+      if (taken) card.appendChild(el('p', { class: 'note', text: st.fixed ? '우리 학교 학생이 모두 듣는 과목입니다.' : '이미 들은 과목입니다.' }));
+      else if (!done && inSchool(st) && !pickable.has(name)) card.appendChild(el('p', { class: 'note', text: '2학년 과목입니다. 들었다면 위의 들은 과목에서 골라 주세요.' }));
+      else {
+        const b = el('button', { class: 'btn ghost sm', type: 'button', 'aria-label': `${s.name} ${done ? '빼기' : '담기'}`, text: done ? '빼기' : inSchool(st) ? '학교 과목으로 담기' : '공동교육과정으로 담기' });
+        b.onclick = () => {
+          if (done) {
+            [...S.selected].filter(x => Advanced.norm(x) === key).forEach(x => S.selected.delete(x));
+            S.manual = S.manual.filter(x => Advanced.norm(x) !== key);
+          } else {
+            const old = S.manual.find(x => Advanced.norm(x) === key);   // 학생이 '고급물리학'처럼 붙여 적어 둔 것은 그 이름을 쓴다
+            if (!inSchool(st) && !old) S.manual.push(name);
+            S.selected.add(!inSchool(st) && old ? old : name);
+          }
+          renderBuilder(); persist(done ? '고급·심화 과목 빼기' : '고급·심화 과목 담기', name);
+          const again = $$('#advRec .advcard').find(n => n.dataset.adv === s.name), nb = again && $('.btn', again); if (nb) nb.focus({ preventScroll: true });
+        };
+        card.appendChild(b);
+      }
+      host.appendChild(card);
+    });
+    const D = Advanced.data;
+    host.appendChild(el('div', { class: 'advguide note', html:
+      `<p><b>공동교육과정 신청하는 곳</b> ${jointLinks()}</p>` +
+      `<details><summary>신청 전에 확인할 것</summary><ul>${D.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` +
+      `<p>서울대는 공동교육과정·온라인수업으로 이수한 과목도 교과이수기준에 넣고, 과목의 특성과 이수자 수 등을 정성적으로 평가한다고 안내합니다(2027 수시모집 안내). 다른 대학은 모집요강을 확인하세요.</p>` +
+      `<p>${esc(D.note)}<br>확인일 ${esc(D.checkedAt)} · ${D.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join(' · ')}</p></details>` }));
   }
 
   function renderSummary() {
@@ -1329,7 +1460,7 @@
   function renderRedesign() {
     const box = $('#redesignBox'); box.innerHTML = '';
     if (!S.major || !S.selected.size) return;
-    const off = [...S.selected].filter(s => !isRecommended(s));
+    const off = [...S.selected].filter(s => !isRecommended(s) && !isAdvRec(s));   // 진로에 맞춰 추천한 고급·심화 과목은 '권장 밖'으로 부르지 않는다
     const missing = missingRec();
 
     if (!off.length && !missing.length) {
@@ -1392,9 +1523,16 @@
     // 키워드로 못 찾으면 교과군 이름과 같은 영역 (사회 과목 → '사회' 영역)
     const a = subjectArea(subject);
     if (a && map[a]) return a;
+    /* '과학과제 연구'처럼 이름에 영역이 없는 추천 과목은 이 진로의 첫 추천 과목과 같은 영역에서 주제를 찾는다 */
+    const rec = advList();
+    if (rec.length > 1 && rec[0].name !== subject && rec.some(x => x.name === subject)) return areaOf(rec[0].name);
     return null;
   }
+  /* 과목 전용 주제(고급 수학·과학 8과목). 진로가 보지 않는 교과군이면 붙이지 않는다 */
+  const ownTopics = subject => ctx() && inFocus(subject) ? advTopics(subject) : [];
   function poolFor(subject) {
+    const own = ownTopics(subject);
+    if (own.length) return own;                            // 과목 전용 주제가 있으면 학과 공통 주제보다 먼저 쓴다
     const c = ctx();
     if (!c || !c.topicPools) return [];
     const area = areaOf(subject);
@@ -1411,7 +1549,7 @@
     /* 인접 영역 주제를 끌어오는 것은 사용자가 '다른 주제'를 눌렀을 때만.
        자동 배정에서 영역을 넘나들면 "세계사 — 표집 편향 탐구" 같은 어긋난 조합이 나온다.
        같은 영역에 남은 주제가 없으면 배정하지 않고 비워 둔다(renderDesignOut에서 안내). */
-    if (S.topicIdx[subject] > 0) {
+    if (S.topicIdx[subject] > 0 && !pool[0].codes) {      // 과목 전용 주제는 그 안에서만 돌려 본다
       const extra = Object.entries((ctx() && ctx().topicPools) || {})
         .filter(([a]) => a !== area).flatMap(([, arr]) => arr)
         .filter(t => !(used && used.has(t.title)) && !pool.includes(t));
@@ -1436,6 +1574,7 @@
     }
     const chosen = order[i];
     let chosenArea = area;
+    if (chosen.codes) return { topic: chosen, idx: i, len: order.length, area };
     Object.entries((ctx() && ctx().topicPools) || {}).forEach(([a, arr]) => {
       if ((arr || []).some(t => t.title === chosen.title)) chosenArea = a;
     });
@@ -1460,6 +1599,7 @@
       : '아래 주제는 위 활동을 한 단계 더 끌고 가는 방향입니다.';
   }
 
+  const codeNote = t => t.codes ? ` <span class="note">(성취기준 ${esc(t.codes.join(', '))})</span>` : '';
   function topicCard(subject, used) {
     const tf = topicFor(subject, used);
     if (tf && used) used.add(tf.topic.title);
@@ -1511,8 +1651,9 @@
     m.appendChild(ol);
     box.appendChild(m);
     box.appendChild(el('div', { class: 'fld2', html: `<b>예상 산출물</b> ${esc(t.output)}` }));
-    box.appendChild(el('div', { class: 'fld2', html: `<b>세특 연결</b> ${esc(t.setuk)}` }));
+    box.appendChild(el('div', { class: 'fld2', html: `<b>세특 연결</b> ${esc(t.setuk)}${codeNote(t)}` }));
     box.appendChild(el('div', { class: 'fld2', html: `<b>심화·확장</b> ${esc(t.extend)}` }));
+    if (t.codes) box.appendChild(el('div', { class: 'fld2', html: `<b>이 과목에서 배우는 내용</b>${unitList(Advanced.find(subject))}` }));
     /* 목록에서는 핵심 질문까지만 보이고, 누르면 방법·산출물까지 펼친다 (주제를 바꿔도 펼친 상태는 유지) */
     const tg = el('button', { class: 'fold-btn', type: 'button' });
     const sync = () => { const on = openInq.has(subject); box.classList.toggle('open', on); tg.textContent = on ? '접기' : '탐구 방법까지 보기'; tg.setAttribute('aria-expanded', String(on)); };
@@ -1757,7 +1898,7 @@
   async function renderProvPanel() {
     const host = $('#provBody'); if (!host || host.dataset.done) return;
     const files = [['수록 학교 목록', 'regions.json'], ['참조군(서울대 수시 다수 배출)', 'reference-groups.json'], ['서울대 배출 분석', 'snu-analysis.json'],
-      ['계열', 'majors/index.json'], ['학과', 'programs/index.json'], ['과목별 탐구 자료', 'research/subjects.json'], ['2015↔2022 과목 대응', 'subject-map-2015.json']];
+      ['계열', 'majors/index.json'], ['학과', 'programs/index.json'], ['과목별 탐구 자료', 'research/subjects.json'], ['2015↔2022 과목 대응', 'subject-map-2015.json'], ['고급·심화 과목', 'advanced.json']];
     const rows = [];
     for (const [label, path] of files) { const d = await loadJSON(path); rows.push([label, d && d.provenance]); }
     const t = el('table', { class: 'prov' });
@@ -1791,7 +1932,7 @@
     if (gaps.length) host.appendChild(el('div', { class: 'gapbanner', html:
       `<b>이 설계는 진단 보완점을 반영했습니다</b><br>${gaps.map(g => esc(g.label)).join(' · ')} — 탐구 방법에 데이터 분석을, 산출물에 발표를 우선 포함했습니다.` }));
 
-    const off = picked.filter(s => ctx() && !isRecommended(s) && !S.manual.includes(s));
+    const off = picked.filter(s => ctx() && !isRecommended(s) && !isAdvRec(s) && !S.manual.includes(s));
     if (off.length) host.appendChild(el('div', { class: 'redesign', html:
       `<h4>권장 외 과목 중심 재설계</h4><p class="note">${esc(off.join(', '))} 을(를) 중심축으로 탐구를 다시 구성했습니다. 선택을 되돌릴 필요는 없고, 이 과목에서 진로와 만나는 지점을 만들면 됩니다.</p>` }));
 
@@ -1868,8 +2009,14 @@
   /* 과목별 탐구 모달 */
   function openResearch(name) {
     const r = S.research && S.research.subjects && S.research.subjects[name];
+    const own = r ? [] : ownTopics(name);
     $('#mTitle').textContent = name;
-    if (!r) {
+    if (own.length) {
+      $('#mSub').textContent = '2022 개정 과학 계열 진로 선택 과목';
+      $('#mTopics').innerHTML = own.map(t => `<div class="topic"><b>${esc(t.title)}</b><br>${esc(t.question)}</div>`).join('');
+      $('#mDesign').innerHTML = '<b>배우는 내용</b>' + unitList(Advanced.find(name));
+      $('#mBooks').innerHTML = '<p class="note">검증된 도서 0건</p>'; $('#mPapers').innerHTML = '<p class="note">검증된 논문 0건</p>';
+    } else if (!r) {
       $('#mSub').textContent = '사전 검증된 탐구자료 미등록';
       $('#mTopics').innerHTML = '<p class="note">이 과목의 탐구 자료가 아직 준비되지 않았습니다. 없는 자료를 지어내지 않기 위해 비워 둡니다.</p>';
       $('#mDesign').innerHTML = '';
@@ -2734,11 +2881,26 @@
         const isManual = S.manual.includes(s);
         const lv = recLevel(s);
         [s, isManual ? '공동교육과정·전문교과' : (o.area || '-'), isManual ? '직접 추가' : (o.category || '-'),
-         String(o.credits || '미확인'), lv === 'core' ? '★ 핵심' : lv === 'rec' ? '★ 권장' : '자유 선택']
+         String(o.credits || achCredit(s) || '미확인'), lv === 'core' ? '★ 핵심' : lv === 'rec' ? '★ 권장' : isAdvRec(s) ? '심화 추천' : '자유 선택']
           .forEach(v => tr.appendChild(el('td', { text: v })));
         tb.appendChild(tr);
       });
       t.appendChild(tb); r.appendChild(t);
+      const adv = ctx() ? advancedPlan() : [];
+      if (adv.length) {
+        r.appendChild(el('h3', { text: '고급·심화 과목 이수 계획' }));
+        const ta = el('table', { class: 'advplan' }), tab = el('tbody');
+        ta.innerHTML = '<thead><tr><th>과목</th><th>배우는 내용</th><th>먼저 들을 과목</th><th>이수 경로</th><th>설계</th></tr></thead>';
+        adv.slice().sort((x, y) => y.done - x.done).forEach(({ s, st, done, taken }) => {
+          const tr = el('tr');
+          [s.name, s.what || '—', [...s.must, ...s.should].join(', ') || '—', advRoute(st)[1] + (inSchool(st) && st.grade ? ` (${st.grade}학년)` : ''), taken ? '이수' : done ? '담음' : '추천']
+            .forEach(v => tr.appendChild(el('td', { text: v })));
+          tab.appendChild(tr);
+        });
+        ta.appendChild(tab); r.appendChild(ta);
+        r.appendChild(el('p', { class: 'note', text: '학교에 없는 과목은 공동교육과정·온라인학교로 신청합니다. 개설 과목과 신청 기간은 학기마다 다릅니다. 신청: ' +
+          Advanced.links(S.school && S.school.region && S.school.region.sido).map(x => `${x.label} ${x.url}`).join(' / ') }));
+      }
       const miss = missingRec();
       if (miss.length) r.appendChild(el('p', { html: `<b>미확보 권장 과목:</b> ${esc(miss.join(', '))} — 학교 미개설이면 개인 탐구·동아리로 보완하세요.` }));
     }
@@ -2780,7 +2942,8 @@
 
     /* 6. 탐구 주제 및 설계 — 학과 주제 풀이 있으면 구조화된 설계를 그대로 싣는다 */
     r.appendChild(el('h2', { class: 'page-break', text: '6. 탐구 주제 · 탐구 과정 설계' }));
-    const picked = [...S.selected];
+    /* 리포트에는 10과목까지만 싣는다. 직접 추가한 과목(공동교육과정 등)이 뒤로 밀려 빠지지 않게 앞에 둔다 */
+    const picked = [...S.selected].sort((a, b) => S.manual.includes(b) - S.manual.includes(a));
     let printed = 0;
     const usedR = new Set();
     picked.slice(0, 10).forEach(sub => {
@@ -2796,7 +2959,7 @@
         (t.method || []).forEach(x => ul.appendChild(el('li', { text: x })));
         r.appendChild(ul);
         r.appendChild(el('p', { html:
-          `<b>예상 산출물</b> ${esc(t.output)}<br><b>세특 연결</b> ${esc(t.setuk)}<br><b>심화·확장</b> ${esc(t.extend)}` }));
+          `<b>예상 산출물</b> ${esc(t.output)}<br><b>세특 연결</b> ${esc(t.setuk)}${codeNote(t)}<br><b>심화·확장</b> ${esc(t.extend)}` }));
         return;
       }
       const x = S.research && S.research.subjects && S.research.subjects[sub];
@@ -2973,13 +3136,17 @@
 
     initStart();
     initRecord();
-    await Promise.all([initSchool(), initMajor(), loadSubjectMap(), loadResearch(), loadReference()]);
+    await Promise.all([initSchool(), initMajor(), loadSubjectMap(), loadResearch(), loadReference(), loadAdvanced()]);
     applyEntry(2);
     renderGapBanners();
     go('start');
     if (window.AppShell) await window.AppShell.ready();
   }
 
+  async function loadAdvanced() {
+    /* 없거나 깨져도 앱은 그대로 돌아간다 — 고급·심화 추천만 나오지 않는다 */
+    Advanced.setData(await loadJSON('advanced.json', { schema: { subjects: '배열', programs: '객체', majors: '객체', regions: '객체', rules: '배열' } }));
+  }
   async function loadSubjectMap() {
     /* 없거나 깨져도 앱은 그대로 돌아간다 — 대응 없이 정확 일치만 하게 된다 */
     const data = await loadJSON('subject-map-2015.json', { schema: { pairs: '배열' } });

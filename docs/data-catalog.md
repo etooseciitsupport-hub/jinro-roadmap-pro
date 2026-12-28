@@ -69,6 +69,7 @@
 
 ## 5. 고칠 때
 
+- 고급·심화 과목: `data/advanced.json`(jinro-dash v8.4에서 가져옴). 신청 누리집은 확인된 주소만 `regions`에 적고, 없으면 빈 배열로 둡니다(전국 안내로 연결).
 - 서울 추가 학교(파일 이름 끝이 7자리 학교 번호, 151곳): 출처는 학교알리미 공시 「학교교육과정 편성·운영 및 평가에 관한 사항」 문서이며 문서 이름을 `provenance.curriculum.evidence`에 적었습니다. `tracks[].cohort`(입학연도), `tracks[].creditPlan`(학교 지정 과목), `phases[].semesters`(학기)가 더 있습니다. 다시 만들면 덮어쓰므로 손으로 고치지 말고 `tools/p6/`에서 고칩니다.
 - 새 학교: `data/schools/...` 에 JSON + `data/regions.json` 등록, `provenance.curriculum`·`provenance.achievement` 를 함께 적습니다(근거 포함). 그다음 validate.
 - 출처를 처음 넣은 스크립트: `tools/add-provenance.py` (다시 실행하면 같은 값으로 덮어씀 — 새 학교는 그 안의 표에 추가하거나 JSON에 직접 적기).

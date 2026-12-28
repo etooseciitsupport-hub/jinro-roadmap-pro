@@ -9,8 +9,8 @@
      새 학교를 넣으려면 data/schools/... 에 JSON을 추가하고 data/regions.json에 한 줄 등록하세요.
      이 파일은 건드리지 않아도 됩니다. -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=pro-2.4.0">
-<link rel="stylesheet" href="assets/css/shell.css?v=pro-2.4.0">
+<link rel="stylesheet" href="assets/css/app.css?v=pro-2.5.0">
+<link rel="stylesheet" href="assets/css/shell.css?v=pro-2.5.0">
 </head>
 <body class="booting">
 <div class="app">
@@ -136,11 +136,11 @@
       <div class="sec-title" style="margin-top:20px">학년별 개설 과목</div>
       <div class="catlegend" style="margin-bottom:8px">
         <span><i class="cat-공통과목"></i>공통과목</span><span><i class="cat-일반선택"></i>일반선택</span>
-        <span><i class="cat-진로선택"></i>진로선택</span><span><i class="cat-융합선택"></i>융합선택</span>
+        <span><i class="cat-진로선택"></i>진로선택</span><span><i class="cat-융합선택"></i>융합선택</span><span>( ) 안 숫자는 학점</span>
       </div>
       <div class="curr-grid" id="currGrid"></div>
 
-      <div class="sec-title" style="margin-top:22px">전문교과·심화과목</div>
+      <div class="sec-title" style="margin-top:22px">고급·심화 과목</div>
       <div id="proSubj"></div>
 
       <div class="sec-title" style="margin-top:22px">전체 학점 배당표</div>
@@ -203,6 +203,7 @@
       <div>
        <div id="panePick">
         <div class="builder" id="builder"></div>
+        <div id="advRec"></div>
         <div class="row" style="margin-top:12px;align-items:flex-end">
           <div class="fld" style="flex:1;min-width:240px">
             <label for="manualSub">공동교육과정·전문교과·온라인학교 과목 직접 추가</label>
@@ -322,13 +323,14 @@
   </div>
 </div>
 
-<script src="assets/js/core.js?v=pro-2.4.0"></script>
-<script src="assets/js/store.js?v=pro-2.4.0"></script>
-<script src="assets/js/record.js?v=pro-2.4.0"></script>
+<script src="assets/js/core.js?v=pro-2.5.0"></script>
+<script src="assets/js/store.js?v=pro-2.5.0"></script>
+<script src="assets/js/record.js?v=pro-2.5.0"></script>
 <!-- 상담 진단실(Expert-Course) 연결은 PRO에서 쓰지 않는다(2026-11-28 결정 — 단독 앱). 되살리려면 bridge.js 를 다시 넣는다 -->
-<script src="assets/js/snu.js?v=pro-2.4.0"></script>
-<script src="assets/js/app.js?v=pro-2.4.0"></script>
-<script src="assets/js/shell.js?v=pro-2.4.0"></script>
-<script src="assets/js/import-jinro.js?v=pro-2.4.0"></script>
+<script src="assets/js/snu.js?v=pro-2.5.0"></script>
+<script src="assets/js/advanced.js?v=pro-2.5.0"></script>
+<script src="assets/js/app.js?v=pro-2.5.0"></script>
+<script src="assets/js/shell.js?v=pro-2.5.0"></script>
+<script src="assets/js/import-jinro.js?v=pro-2.5.0"></script>
 </body>
 </html>

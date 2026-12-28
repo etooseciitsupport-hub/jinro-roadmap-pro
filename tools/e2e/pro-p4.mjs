@@ -42,7 +42,7 @@ await page.goto(E2E.BASE, { waitUntil: 'networkidle' }); await page.waitForTimeo
 
 /* 학교 고르기 전에도 출처 표는 열린다 */
 await page.click('#provBox summary'); await page.waitForTimeout(600);
-check('출처 표 — 학교 고르기 전 7행', (await page.locator('#provBody table.prov tbody tr').count()) === 7);
+check('출처 표 — 학교 고르기 전 8행', (await page.locator('#provBody table.prov tbody tr').count()) === 8);
 await page.click('#provBox summary');
 
 const pick = async q => {
@@ -70,7 +70,7 @@ check('유성여고 — 학업성취 배지가 "공개데이터"로 고정되지
 
 await page.click('#provBox summary'); await page.waitForTimeout(600);
 const prov = await page.locator('#provBody').innerText();
-check('출처 표 — 고른 학교 2행 + 7행', (await page.locator('#provBody table.prov tbody tr').count()) === 9);
+check('출처 표 — 고른 학교 2행 + 8행', (await page.locator('#provBody table.prov tbody tr').count()) === 10);
 check('출처 표 — 근거 칸', prov.includes('legacy/index.html') || prov.includes('source 필드'));
 
 await page.click('#steps button[data-step="report"]'); await page.waitForTimeout(900);
