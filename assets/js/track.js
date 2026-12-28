@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   /* GA4 측정 ID(G-로 시작) — 비어 있으면 아무것도 불러오거나 보내지 않는다 */
-  const GA_ID = '';
+  const GA_ID = 'G-YJCXG8BJXG';
   const HOST = 'etooseciitsupport-hub.github.io';   // 운영 주소에서만 센다 (개발·시험 접속 제외)
   const SCREENS = ['start', 'home', 'school', 'major', 'record', 'design', 'inq', 'report', 'snu'];
   const EVENTS = ['roadmap_start', 'roadmap_complete', 'report_print'];
