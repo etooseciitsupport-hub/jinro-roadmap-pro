@@ -107,7 +107,7 @@ ok('과목 화면에 학생부 확인 표시', /학생부에서 확인된 이수
 await step('home'); await page.waitForTimeout(300);
 ok('로드맵에서 이수한 과목으로 보임', await page.locator('.hcol.past', { hasText: '로봇' }).count() === 1);
 await step('report'); await page.waitForTimeout(500);
-ok('리포트에 출처 구분', /로봇 제어 탐구\s+-\s+학생부에서 확인/.test(await page.innerText('#report')));
+ok('리포트에 출처 구분', /로봇 제어 탐구[^\n]*(\n[^\n]*){0,8}학생부에서 확인/.test(await page.innerText('#report')));
 await page.reload({ waitUntil: 'networkidle' });
 await page.selectOption('#profileSel', '보기학생'); await page.click('#loadBtn'); await page.waitForTimeout(1200);
 const b = await st();

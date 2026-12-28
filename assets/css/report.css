@@ -1,0 +1,141 @@
+/* 상담 리포트 모양 — 화면·PDF·인쇄에 함께 쓴다. 다른 스타일에 덮이지 않게 맨 마지막에 읽는다 */
+/* ===== pro-2.8.0 — 상담 리포트(원본 v8.6 디자인): 짙은 브라운과 금색 ===== */
+:root{
+  --r-brown:#4a352a;
+  --r-brown2:#6b5243;
+  --r-gold:#b4873a;
+  --r-gold-soft:#f3ead9;
+  --r-cream:#faf7f1;
+  --r-sage:#eaefe8;
+  --r-blush:#f7ece7;
+  --r-mist:#eef1f6;
+  --r-ink:#231f1b;
+  --r-ink2:#5d554b;
+  --r-rule:#ded6c8;
+  --font-report:'NanumSquare Neo','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+}
+/* 리포트는 종이다 — 어두운 화면에서도 흰 바탕으로 보여 저장한 PDF와 같게 한다 */
+.report{--panel:#fff;--panel2:#faf7f1;--chip:#f3ead9;--line:#ded6c8;--txt:#231f1b;--sub:#5d554b;--accent:#8a6325;--ok:#2f5440;--bad:#8d3a2e;--warn:#7a5312;color-scheme:light}
+.report{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px 32px;
+  font-family:var(--font-report);color:var(--r-ink)}
+.report h2{font-size:17.5px;font-weight:800;letter-spacing:-.3px;margin:26px 0 10px;padding:0 0 7px;
+  color:var(--r-brown);border-bottom:2px solid var(--r-gold)}
+.report h2:first-of-type{margin-top:2px}
+.report h3{font-size:14.5px;font-weight:700;margin:20px 0 8px;color:var(--r-brown2);
+  padding-left:10px;border-left:3px solid var(--r-gold)}
+.report p,.report li{font-size:13px;line-height:1.85;color:var(--r-ink)}
+.report ul{margin:6px 0 6px 20px}
+.report li{margin:3px 0}
+.report .note{color:var(--r-ink2);font-size:11.8px;line-height:1.8}
+
+.report table{width:100%;border-collapse:collapse;font-size:12.2px;margin:10px 0 13px;
+  font-variant-numeric:tabular-nums}
+.report th,.report td{border:1px solid var(--r-rule);padding:7px 11px;text-align:left;vertical-align:middle}
+/* 표를 가르는 머리칸 — 짙은 브라운 */
+.report thead th{background:var(--r-brown);color:#fdfbf7;font-size:11.8px;font-weight:700;
+  letter-spacing:.2px;border-color:var(--r-brown);white-space:nowrap}
+/* 머리칸에 줄바꿈이 필요한 두 줄짜리(예: 주요 교과 / 국·영·수·사·과)는 예외 */
+.report thead th .sub{display:block;white-space:nowrap;font-size:.84em;font-weight:600;opacity:.85;margin-top:2px}
+.report tbody th{background:var(--r-cream);color:var(--r-brown);font-weight:700;white-space:nowrap}
+.report tbody tr:nth-child(even) td{background:#fdfcfa}
+/* 눈에 띄어야 하는 칸 */
+.report .hi{background:var(--r-gold-soft)!important;color:var(--r-brown);font-weight:800}
+.report .sum th,.report .sum td{background:var(--r-gold-soft);color:var(--r-brown);font-weight:800;
+  border-top:2px solid var(--r-gold)}
+.report .year th,.report .year td{background:#f4f1ea;font-weight:700}
+.report td.num,.report th.num{text-align:center}
+.report td.kind{white-space:nowrap;text-align:center;color:var(--r-brown2);font-weight:700}
+.report .up{color:#3f6b52;font-weight:700}
+.report .down{color:#a4463c;font-weight:700}
+.report .flat{color:var(--r-ink2)}
+.report .vb{display:inline-block;min-width:44px;text-align:center;border-radius:11px;padding:2px 9px;
+  font-size:11px;font-weight:700}
+.report .vb.good{background:var(--r-sage);color:#2f5440}
+.report .vb.bad{background:var(--r-blush);color:#8d3a2e}
+.report .vb.same{background:var(--r-mist);color:#49596e}
+.report .axlabel{margin:12px 0 4px;font-size:13px;color:var(--r-brown2)}
+/* 강점 축·보완 축 해설 — 한 덩어리로 묶어 쪽을 넘길 때 흩어지지 않게 */
+.report .axisnote{margin:10px 0 4px}
+.report .axisnote p{margin:0 0 7px;font-size:12.4px;line-height:1.72}
+.report .axisnote p.tail{margin-bottom:0;color:var(--r-ink2);font-size:12.3px}
+.report .disclaimer{margin-top:26px;padding-top:14px;border-top:1px solid var(--r-rule);
+  font-size:11.3px;line-height:1.85;color:var(--r-ink2)}
+/* PDF 파일로 저장할 때 화면 밖에 A4 폭으로 다시 그리는 쪽 — 종이와 같게 보이도록 */
+/* display:flow-root — 자식의 바깥 여백이 쪽 밖으로 새어 나가지 않게 한다.
+   이게 없으면 쪽 높이를 실제보다 작게 재서 쪽 나눔이 어긋난다. */
+.report.pdfpage{background:#fff;color:var(--r-ink);border:0;border-radius:0;padding:0;box-shadow:none;
+  display:flow-root}
+.report.pdfpage h2:first-child,.report.pdfpage h3:first-child{margin-top:0}
+.report.pdfpage table{break-inside:auto}
+.report.pdfpage .noprint{display:none}
+/* ★ A4 폭(184mm ≈ 696px)보다 넓은 표가 있으면 통째로 줄어들어 글씨가 눌린다.
+   인쇄용 규칙과 똑같이 최소 폭을 풀어, 폭 안에서 줄바꿈하게 둔다. */
+.report.pdfpage .snu-dtbl,.report.pdfpage .snu-type,.report.pdfpage .snu-cg{min-width:0}
+.report.pdfpage .snu-dtbl td:nth-child(2){min-width:0}
+.report.pdfpage .hbar,.report.pdfpage .dbar{min-width:0}
+.report.pdfpage .snu-report{margin-top:0}
+.report.pdfpage .snu-report h2{font-size:17.5px;font-weight:800;letter-spacing:-.3px}
+.report.pdfpage table{max-width:100%}
+.report.pdfpage td,.report.pdfpage th{word-break:keep-all;overflow-wrap:anywhere}
+.report .cover{border-bottom:1px solid var(--r-gold)}
+.report .cover h1{color:var(--r-brown)}
+.report .advplan td:last-child{white-space:nowrap}
+@media screen and (max-width:640px){
+  .report{padding:18px 14px}
+  .report p,.report li{font-size:14.5px;line-height:1.75}
+  /* 좁은 칸이 한 글자씩 세로로 쪼개지지 않게 — 표는 상자 안에서 옆으로 민다 */
+  #report table:not(.snu-dtbl):not(.front-id) :is(th,td){word-break:keep-all;min-width:64px}
+}
+@page{ size:A4; margin:14mm 13mm 16mm; }
+@media print{
+  body{font-size:10.5pt;line-height:1.75;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .report{border:0;border-radius:0;padding:0;background:#fff!important}
+  .report h2{font-size:14pt;margin:14pt 0 6pt;padding-bottom:5pt;
+    color:var(--r-brown)!important;border-bottom:1.6pt solid var(--r-gold)!important;
+    break-after:avoid;page-break-after:avoid}
+  .report h3{font-size:11.5pt;margin:11pt 0 5pt;color:var(--r-brown2)!important;
+    border-left:2.5pt solid var(--r-gold)!important;break-after:avoid;page-break-after:avoid}
+  .report p,.report li{font-size:10pt;line-height:1.7}
+  .report .note{font-size:8.8pt}
+
+  .report table{font-size:9pt;margin:6pt 0 9pt;break-inside:auto;page-break-inside:auto}
+  .report thead{display:table-header-group}            /* 표가 넘어가면 머리칸을 다시 찍는다 */
+  .report tr{break-inside:avoid;page-break-inside:avoid}
+  .report th,.report td{border:.6pt solid var(--r-rule)!important;padding:5pt 7pt}
+  /* 강점 축·보완 축 해설은 한 덩어리로 — 쪽 사이에서 쪼개지지 않게 */
+  .report .axisnote{break-inside:avoid;page-break-inside:avoid;margin:7pt 0 3pt}
+  .report .axisnote p{margin:0 0 5pt;font-size:9.2pt;line-height:1.62}
+  .report .axisnote p.tail{margin-bottom:0;font-size:8.8pt;color:var(--r-ink2)!important}
+  .report thead th{background:var(--r-brown)!important;color:#fff!important;border-color:var(--r-brown)!important}
+  .report tbody th{background:var(--r-cream)!important;color:var(--r-brown)!important}
+  .report tbody tr:nth-child(even) td{background:#fdfcfa!important}
+  .report .sum th,.report .sum td{background:var(--r-gold-soft)!important;color:var(--r-brown)!important}
+  .report .year th,.report .year td{background:#f4f1ea!important}
+  .report .hi{background:var(--r-gold-soft)!important}
+  .report .vb{border:.5pt solid var(--r-rule)}
+  .report .vb.good{background:var(--r-sage)!important;color:#2f5440!important}
+  .report .vb.bad{background:var(--r-blush)!important;color:#8d3a2e!important}
+  .report .vb.same{background:var(--r-mist)!important;color:#49596e!important}
+
+  .cover{border-bottom:1.2pt solid var(--r-gold);padding-bottom:8pt;margin-bottom:5pt}
+  .cover .meta{color:var(--r-ink2)!important}
+  .idchip{background:var(--r-gold-soft)!important;border:.5pt solid var(--r-gold)!important;color:var(--r-brown)!important}
+  .inq,.scard,.semSide,.planbox,.subchip,.gapbanner,.evd{background:#fff!important;
+    border-color:var(--r-rule)!important;color:var(--r-ink)!important;break-inside:avoid;page-break-inside:avoid}
+  .evd{background:var(--r-cream)!important;border-left:2.5pt solid var(--r-gold)!important}
+  .inq{margin:7pt 0}
+  .cmp th,.cmp td{border:.6pt solid var(--r-rule)}
+  .bar{background:#e8e3d9!important} .bar i{background:var(--r-gold)!important}
+  .report .disclaimer{color:var(--r-ink2);border-top:.6pt solid var(--r-rule)}
+  a{color:var(--r-ink);text-decoration:none}
+  .page-break{break-before:page;page-break-before:always}
+  .booting-msg{display:none!important}
+}
+
+/* 다듬기 — 줄무늬 바탕이 종합 줄을 덮지 않게, 제목이 윗글에 붙지 않게 */
+.report tbody tr.sum :is(th,td){background:var(--r-gold-soft)}
+.report tbody tr.year :is(th,td){background:#f4f1ea}
+.report .cover + h2{margin-top:12px}
+.report.pdfpage h2:first-of-type:not(:first-child):not(.cover + h2){margin-top:26px}
+@media print{.report tbody tr.sum td{background:var(--r-gold-soft)!important}.report tbody tr.year td{background:#f4f1ea!important}}
+@media screen and (max-width:640px){#report table:not(.snu-dtbl):not(.front-id) :is(th,td):first-child{min-width:92px}}

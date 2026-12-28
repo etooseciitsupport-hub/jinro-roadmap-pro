@@ -776,7 +776,7 @@
     tb.appendChild(tr3);
 
     /* 전문교과 */
-    const pro = (S.school.professionalSubjects || []);
+    const pro = proList(S.school, S.track);
     const tr4 = el('tr');
     tr4.appendChild(el('td', { html: '<b>전문교과·심화과목</b><div class="aoc">고급·실험·과제연구 등. 자사고·특목고와 격차가 가장 잘 드러나는 축</div>' }));
     tr4.appendChild(el('td', { class: 'num', html: pro.length ? `<b>${pro.length}개</b><div class="aoc">${esc(pro.slice(0, 3).map(p => p.name).join(', '))}${pro.length > 3 ? ' 등' : ''}</div>` : '<span class="badge none">미입력</span>' }));
@@ -801,7 +801,21 @@
         `상대 위치를 볼 때는 <b>다른 유형 참조군</b>(${esc(selfIn.some(g => g.schoolType === '자사고') ? '일반고' : '자사고')} 평균) 열을 기준으로 보세요.</div>` }));
     }
 
-    host.appendChild(el('div', { class: 'cmp-note', html: cmpComment(m, ilban, jasa, pro) }));
+    host.appendChild(el('div', { class: 'cmp-note', html: cmpComment(m, ilban, jasa, pro).join('<br><br>') }));
+  }
+
+  /* 학교 자료에 전문교과 목록이 없으면 편제표와 성적 공시의 과목 이름에서 찾는다 */
+  const RX_PRO = /^(고급|전문)\s|^심화 ?수학|실험$|과제 ?연구|이산 ?수학/;
+  function proList(school, track) {
+    const given = (school && school.professionalSubjects) || [];
+    if (given.length) return given;
+    const seen = new Set();
+    const fresh = n => RX_PRO.test(n) && !/탐구실험/.test(n) && !seen.has(normSub(n)) && seen.add(normSub(n));
+    const plan = ((track && track.phases) || []).flatMap(p => (p.options || []).filter(o => fresh(o.subject))
+      .map(o => ({ name: o.subject, track: '편제표 과목명', grade: p.grade })));
+    const run = ((school && school.subjectAchievement) || { rows: [] }).rows.filter(r => fresh(r.subject))
+      .map(r => ({ name: r.subject, track: '성적 공시에 나온 운영 과목', grade: Number(r.grade) }));
+    return plan.concat(run);
   }
 
   /* 입학사정관 관점 한 줄 해석 — 불리해도 보완 전략을 함께 제시한다 */
@@ -822,7 +836,14 @@
     if (!pro.length)
       out.push(`<b>전문교과</b> — 고급·실험·과제연구 과목 개설이 확인되지 않습니다. 미개설은 감점 요인이 아니지만, 이공·의약 계열이라면 개인 심화탐구나 R&E로 대체 근거를 만드는 편이 유리합니다.`);
     out.push(`※ 위 수치는 <b>학교 평균</b>입니다. 개인 성적이 아니며, 특정 대학의 합격 가능성을 뜻하지 않습니다.`);
-    return out.join('<br><br>');
+    return out;
+  }
+  /* 축 해설을 한 덩어리로 묶는다 — <br><br> 로 띄우면 쪽을 넘길 때 통째로 밀린다 */
+  function cmpCommentBox(m, ilban, jasa, pro) {
+    const box = el('div', { class: 'axisnote' });
+    cmpComment(m, ilban, jasa, pro).forEach((h, i, a) =>
+      box.appendChild(el('p', { class: i === a.length - 1 ? 'tail' : '', html: h })));
+    return box;
   }
 
   /* ---------- 과목 단위 학업성취 (학교알리미 공시 · 프로토타입에서 가져온 장점) ----------
@@ -3195,7 +3216,7 @@
         tb.appendChild(tr);
       });
       t.appendChild(tb); r.appendChild(t);
-      const pro = school.professionalSubjects || [];
+      const pro = proList(school, S.track);
       r.appendChild(el('p', { html: '전문교과·심화과목: ' + (pro.length ? esc(pro.map(x => x.name).join(', ')) : '<span class="badge none">데이터 미입력</span>') }));
     }
 
@@ -3206,28 +3227,55 @@
     else {
       const il = rg.groups.find(g => g.schoolType === '일반고') || rg.groups[0];
       const ja = rg.groups.find(g => g.schoolType === '자사고') || rg.groups[rg.groups.length - 1];
+      /* 숫자만 늘어놓으면 '얼마나' 차이 나는지가 안 보인다 — 차이를 부호와 함께 같이 적는다 */
+      const num = v => (v == null ? null : Number(v));
+      const f1 = v => (v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1));
+      const diffCell = (mine, base) => {
+        const a = num(mine), b = num(base);
+        const td = el('td', { class: 'num' });
+        if (a == null || b == null) { td.textContent = '—'; return td; }
+        const d = Math.round((a - b) * 10) / 10;
+        td.className = 'num ' + (d > 0 ? 'up' : d < 0 ? 'down' : 'flat');
+        td.textContent = (d > 0 ? '+' : '') + d.toFixed(1);
+        return td;
+      };
+      const verdict = (mine, base, tol) => {
+        const a = num(mine), b = num(base);
+        const td = el('td', { class: 'num' });
+        if (a == null || b == null) { td.textContent = '—'; return td; }
+        const d = a - b, t = tol == null ? 1 : tol;
+        const cls = Math.abs(d) <= t ? 'same' : (d > 0 ? 'good' : 'bad');
+        td.innerHTML = `<span class="vb ${cls}">${cls === 'same' ? '비슷' : cls === 'good' ? '유리' : '불리'}</span>`;
+        return td;
+      };
       const t = el('table');
-      t.innerHTML = '<thead><tr><th>교과</th><th>내 학교</th><th>일반고 평균</th><th>자사고 평균</th><th>일반고 대비</th></tr></thead>';
+      t.innerHTML = '<thead><tr><th>교과</th><th class="num">내 학교</th><th class="num">일반고 평균</th>'
+        + '<th class="num">일반고 대비</th><th class="num">자사고 평균</th><th class="num">자사고 대비</th>'
+        + '<th class="num">판정<br><span style="font-weight:400;font-size:10px">(일반고 기준)</span></th></tr></thead>';
       const tb = el('tbody');
+      const addRow = (label, mine, ilv, jav, cls, tol) => {
+        const tr = el('tr'); if (cls) tr.className = cls;
+        tr.appendChild(el('th', { text: label }));
+        [mine, ilv].forEach(v => tr.appendChild(el('td', { class: 'num', text: v == null ? '—' : f1(v) })));
+        tr.appendChild(diffCell(mine, ilv));
+        tr.appendChild(el('td', { class: 'num', text: jav == null ? '—' : f1(jav) }));
+        tr.appendChild(diffCell(mine, jav));
+        tr.appendChild(verdict(mine, ilv, tol));
+        tb.appendChild(tr);
+      };
       (rg.coreAreas || []).forEach(k => {
         const my = (mt.byArea || {})[k] || {}, i = (il.byArea || {})[k] || {}, j = (ja.byArea || {})[k] || {};
-        const tr = el('tr');
-        tr.appendChild(el('td', { text: k }));
-        [my.avg, i.avg, j.avg].forEach(v => tr.appendChild(el('td', { text: v == null ? '—' : String(v) })));
-        const d1 = (my.avg != null && i.avg != null) ? (Math.abs(my.avg - i.avg) <= 1 ? '비슷' : (my.avg > i.avg ? '유리' : '불리')) : '—';
-        tr.appendChild(el('td', { text: d1 }));
-        tb.appendChild(tr);
+        addRow(k, my.avg, i.avg, j.avg, null, 1);
       });
-      const trc = el('tr');
-      trc.appendChild(el('td', { text: '핵심 5교과 종합' }));
-      [mt.coreAvg, il.coreAvg, ja.coreAvg].forEach(v => trc.appendChild(el('td', { text: v == null ? '—' : String(v) })));
-      trc.appendChild(el('td', { text: (mt.coreAvg != null && il.coreAvg != null) ? (mt.coreAvg > il.coreAvg ? '유리' : '불리') : '—' }));
-      tb.appendChild(trc);
-      const tre = el('tr');
-      tre.appendChild(el('td', { text: '2·3학년 선택과목 편성' }));
-      [mt.elective23, il.elective23, ja.elective23].forEach(v => tre.appendChild(el('td', { text: v == null ? '—' : String(v) })));
-      tre.appendChild(el('td', { text: (mt.elective23 != null && il.elective23 != null) ? (mt.elective23 > il.elective23 ? '유리' : '불리') : '—' }));
-      tb.appendChild(tre);
+      addRow('핵심 5교과 종합', mt.coreAvg, il.coreAvg, ja.coreAvg, 'sum', 1);
+      if (mt.elective23Basis === '1학기') {
+        /* 1학기 과목만 센 값은 1년 치 참조군과 비교하지 않는다 */
+        const tr = el('tr', { class: 'year' });
+        tr.appendChild(el('th', { text: '2·3학년 운영 과목 수' }));
+        [mt.elective23, il.elective23, null, ja.elective23, null].forEach(v => tr.appendChild(el('td', { class: 'num', text: v == null ? '—' : f1(v) })));
+        tr.appendChild(el('td', { class: 'num', text: '1학기만' }));
+        tb.appendChild(tr);
+      } else addRow('2·3학년 운영 과목 수', mt.elective23, il.elective23, ja.elective23, 'year', 3);
       t.appendChild(tb); r.appendChild(t);
       r.appendChild(el('p', { class: 'note', html:
         `일반고 참조군: ${esc(il.members.join(', '))} · 자사고 참조군: ${esc(ja.members.join(', '))}<br>` +
@@ -3237,11 +3285,11 @@
       if (selfGroups.length) r.appendChild(el('p', { html:
         `<b>참고 —</b> ${esc(school.name)}은(는) ${esc(selfGroups.map(g => g.label).join('·'))}의 구성 학교입니다. ` +
         `해당 열의 평균에는 내 학교 값이 포함되어 있으므로, 상대 위치는 다른 유형 참조군 열을 기준으로 읽어 주세요.` }));
-      r.appendChild(el('p', { html: cmpComment(mt, il, ja, school.professionalSubjects || []) }));
+      r.appendChild(cmpCommentBox(mt, il, ja, proList(school, S.track)));
     }
 
     /* 3. 계열 방향 */
-    r.appendChild(el('h2', { text: '3. 희망 계열·학과와 이수 방향' }));
+    r.appendChild(el('h2', { class: 'page-break', text: '3. 희망 계열·학과와 이수 방향' }));
     if (S.program) { r.appendChild(el('p', { html: `<b>세부 학과</b> ${esc(S.program.name)} — ${esc(S.program.entryNote || '')}` })); r.appendChild(basisNote(S.program)); }
     if (!major) r.appendChild(el('p', { text: '계열이 선택되지 않았습니다.' }));
     else {
@@ -3421,21 +3469,30 @@
       t3.appendChild(tb3); r.appendChild(t3);
       r.appendChild(el('p', { class: 'note', text: '학교생활기록부에서 읽은 값 그대로입니다. 값이 없으면 “–”로 두고 채워 넣지 않습니다.' }));
     }
-    r.appendChild(el('h3', { text: (p.entryGrade === 3 ? '3학년' : '2·3학년') + ' 선택 과목' }));
-    if (!S.selected.size) r.appendChild(el('p', { text: '선택한 과목이 없습니다.' }));
+    /* ---------- 4-2. 앞으로 이수할 과목 ---------- */
+    const gradedNames = new Set(gradeRows.map(x => normSub(x.subject)));
+    const future = [...S.selected].filter(x => !gradedNames.has(normSub(x)) && !S.taken.has(x));
+    r.appendChild(el('h3', { text: '앞으로 이수할 과목 (설계)' }));
+    if (!future.length) r.appendChild(el('p', { class: 'note', text: '아직 고른 과목이 없습니다. [과목] 화면에서 선택하세요.' }));
     else {
+      const meta = {}, phaseOf = {};
+      ((S.track && S.track.phases) || []).forEach(ph => (ph.options || []).forEach(x => {
+        meta[x.subject] = x; if (ph.grade != null) phaseOf[x.subject] = ph.grade;
+      }));
       const t = el('table');
-      t.innerHTML = '<thead><tr><th>과목</th><th>교과</th><th>구분</th><th>학점</th><th>계열 권장</th></tr></thead>';
+      t.innerHTML = '<thead><tr><th>학년</th><th>과목</th><th>교과</th><th>구분</th><th>학점</th><th>출처</th><th>계열 권장</th></tr></thead>';
       const tb = el('tbody');
-      const meta = {};
-      ((S.track && S.track.phases) || []).forEach(ph => (ph.options || []).forEach(o => { meta[o.subject] = o; }));
-      [...S.selected].forEach(s => {
-        const o = meta[s] || {};
+      const order = x => phaseOf[x] || 9;
+      const advRecNames = new Set(Advanced.recommend(S.program && S.program.programId, S.major && S.major.majorId).map(x => x.name));
+      future.slice().sort((a, b) => order(a) - order(b)).forEach(x => {
+        const m = meta[x] || {};
+        const lv = recLevel(x);
+        const src = S.manual.includes(x) ? '직접 추가 (공동교육과정·전문교과)'
+          : S.fromRecord.includes(x) ? '학생부에서 확인'
+          : '학교 편제에서 선택';
         const tr = el('tr');
-        const isManual = S.manual.includes(s), isRec = S.fromRecord.includes(s);
-        const lv = recLevel(s);
-        [s, isManual ? '공동교육과정·전문교과' : (o.area || '-'), isManual ? '직접 추가' : isRec ? '학생부에서 확인' : (o.category || '-'),
-         String(o.credits || achCredit(s) || '미확인'), lv === 'core' ? '★ 핵심' : lv === 'rec' ? '★ 권장' : isAdvRec(s) ? '심화 추천' : '자유 선택']
+        [phaseOf[x] ? phaseOf[x] + '학년' : '—', x, m.area || '—', m.category || '—',
+         String(m.credits || achCredit(x) || '—'), src, lv === 'core' ? '★ 핵심' : lv === 'rec' ? '★ 권장' : advRecNames.has((Advanced.find(x) || {}).name) ? '심화 추천' : '자유 선택']
           .forEach(v => tr.appendChild(el('td', { text: v })));
         tb.appendChild(tr);
       });
@@ -3456,11 +3513,11 @@
           Advanced.links(S.school && S.school.region && S.school.region.sido).map(x => `${x.label} ${x.url}`).join(' / ') }));
       }
       const miss = missingRec();
-      if (miss.length) r.appendChild(el('p', { html: `<b>미확보 권장 과목:</b> ${esc(miss.join(', '))} — 학교 미개설이면 개인 탐구·동아리로 보완하세요.` }));
+      if (miss.length) r.appendChild(el('p', { html: `<b>미확보 권장 과목:</b> ${esc(miss.join(', '))} — 학교 미개설이면 공동교육과정·온라인학교로 이수하거나 개인 탐구로 보완하세요.` }));
     }
 
     /* 4. 생기부 진단 */
-    r.appendChild(el('h2', { text: '5. 학교생활기록부 진단' }));
+    r.appendChild(el('h2', { class: d ? 'page-break' : null, text: '5. 학교생활기록부 진단' }));
     if (!d) r.appendChild(el('p', { text: '생기부 진단을 수행하지 않았습니다. ([생기부 진단] 화면에서 진행할 수 있습니다)' }));
     else {
       /* 축마다 강점과 보완점을 나눠 적는다. 보완점이 없으면 그 칸은 쓰지 않는다. */
@@ -3541,7 +3598,7 @@
       r.appendChild(el('h3', { text: `${ctxName()} 자료 (${progRes.length}건)` }));
       const t = el('table'); t.innerHTML = '<thead><tr><th>구분</th><th>제목</th><th>저자</th><th>출판·수록</th><th>찾는 법</th></tr></thead>';
       const tb = el('tbody');
-      progRes.forEach(x => { const tr = el('tr'); [x.kind, x.title, x.author, x.publisher, x.find].forEach(v => tr.appendChild(el('td', { text: v || '' }))); tb.appendChild(tr); });
+      progRes.forEach(x => { const tr = el('tr'); [x.kind, x.title, x.author, x.publisher, x.find].forEach((v, i) => tr.appendChild(el('td', { text: v || '', class: i ? null : 'kind' }))); tb.appendChild(tr); });
       t.appendChild(tb); r.appendChild(t);
     }
     if (!books.length && !papers.length && !progRes.length) r.appendChild(el('p', { text: '검증된 자료가 0건입니다.' }));
