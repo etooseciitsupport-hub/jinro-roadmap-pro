@@ -491,7 +491,7 @@
     }
 
     /* ── 학생 선택 요인 (바꿀 수 있음) ── */
-    const mine = new Set([...(S.selected || []), ...(S.taken || []), ...((S.manual || []).map(m => m.subject || m.name || m))].map(nz));
+    const mine = new Set([...(S.selected || []), ...(S.taken || []), ...((S.manual || []).map(m => m.subject || m.name || m)), ...(S.fromRecord || [])].map(nz));
     if (!P) add({ owner: '학생 선택', item: '학과 미선택', eval: '—', level: 'none', value: null, bench: '', why: '[희망 학과] 화면에서 세부 학과를 고르면 권장과목·핵심과목 기준으로 진단합니다.', fix: [] });
     else if (!mine.size) add({ owner: '학생 선택', item: '과목 선택 전', eval: '학업태도', level: 'none', value: null, bench: '', why: '[과목] 화면에서 과목을 고르면 “학교에 있는데 고르지 않은 권장·핵심 과목”을 찾아냅니다.', fix: [] });
     else {

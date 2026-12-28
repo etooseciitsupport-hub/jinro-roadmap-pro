@@ -10,8 +10,21 @@
 
   /* ---------- 1) 식별정보 마스킹 ---------- */
   const MASKS = [
-    [/\b\d{6}\s*[-–]\s*\d{7}\b/g, '[주민등록번호 삭제]'],
+    [/\b\d{6}\s*[-–]\s*[\d*]{7}/g, '[주민등록번호 삭제]'],
     [/\b01[0-9]\s*[-–.\s]?\s*\d{3,4}\s*[-–.\s]?\s*\d{4}\b/g, '[전화번호 삭제]'],
+    [/\b0\d{1,2}\s*[-–)]\s*\d{3,4}\s*[-–]\s*\d{4}\b/g, '[전화번호 삭제]'],
+    /* 정부24·나이스 발급본은 쌍점 없이 표 칸으로 이름이 찍히고, 쪽마다 신청인·이름이 되풀이된다 */
+    [/신청인\s*[:：]?\s*[가-힣A-Za-z]{2,20}/g, '신청인: [삭제]'],
+    [/(번\s*호\s*\d{1,3}\s*이\s*름)\s+[가-힣A-Za-z]{2,20}/g, '$1: [삭제]'],
+    [/^(.*번\s*호.*이\s*름)[^가-힣\n]{0,12}[가-힣]{2,5}[^가-힣\n]*$/gm, '$1: [삭제]'],   // 스캔본은 칸 선이 | 로 섞여 읽힌다
+    [/^(\s*(?:성\s*명|담\s*당\s*자|담임\s*성명))\s+[가-힣]{2,5}\s*$/gm, '$1: [삭제]'],
+    [/(성\s*명)\s+[가-힣]{2,5}(?=\s+(?:성\s*별|주\s*민|생\s*년))/g, '$1: [삭제]'],
+    [/^(\s*[1-3]\s*학년\s*\d{1,2}\s*반\s*\d{1,2}\s*번)\s+[가-힣]{2,5}\s*$/gm, '$1 [이름 삭제]'],
+    [/^(\s*담임(?:\s*교사)?)\s+(?!교사)[가-힣]{2,4}\s*$/gm, '$1: [삭제]'],
+    /* 주소는 쌍점이 있거나 시·도 이름이 이어질 때만 지운다 — '주소 체계를 조사하고'로 시작하는 기록 문장은 남긴다 */
+    [/(주\s*소)\s*[:：]\s*[^\n]+/g, '$1: [삭제]'],
+    [/(주\s*소)[^가-힣\n]{0,8}(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청|충북|충남|전라|전북|전남|경상|경북|경남|제주)[^\n]*/g, '$1: [삭제]'],
+    [/^(\s*[1-3]\s+\d{1,2}\s+\d{1,2})\s+[가-힣]{2,4}\s*$/gm, '$1 [담임 이름 삭제]'],
     [/[\w.+-]+@[\w-]+\.[\w.]+/g, '[이메일 삭제]'],
     [/(성\s*명|이\s*름)\s*[:：]\s*\S{2,5}/g, '$1: [삭제]'],
     [/(학\s*번)\s*[:：]?\s*\d{4,}/g, '$1: [삭제]'],
@@ -97,18 +110,16 @@
 
   /* 생기부 출력물의 머리말·꼬리말 — 기록 내용이 아니므로 읽지 않는다.
      문서확인번호·발급번호는 그 자체가 식별정보이기도 하다. */
-  const DROP_LINE = /^(문서\s*확인\s*번호|확인\s*번호|발급\s*번호|접수\s*번호|발급\s*일자|출력\s*일시|인쇄\s*일시|진위\s*확인|위\s*변조\s*방지)/;
+  const DROP_LINE = /^(문서\s*확인\s*번호|확인\s*번호|발급\s*번호|접수\s*번호|발급\s*일자|출력\s*일시|인쇄\s*일시|진위\s*확인|위\s*변조\s*방지|신청인|반\s*\d{1,2}\s*번호|◆?\s*본\s*증명서는|또한\s*문서\s*하단|\[문서확인번호)|번호\s*\d{1,3}\s*이름/;
   const PAGE_MARK = /^(-?\s*\d{1,3}\s*-?|\d{1,3}\s*\/\s*\d{1,3}|쪽|page\s*\d+)$/i;
 
   /* 줄 앞의 '6.' '②' '■' 같은 장식과 번호를 떼어 낸다 */
-  const deco = s => String(s || '').replace(/^[\s\d]{0,4}[.)]\s*/, '').replace(/^[■□◆◇●○▶▷※*\-–—]\s*/, '').trim();
+  const deco = s => String(s || '').replace(/^\s*\d{0,2}[.)](?!\d)\s*/, '').replace(/^([■□◆◇●○▶▷※*]|[-–—](?!\d))\s*/, '').trim();
 
   const GRADE_MARK = /^[\(\[（【<〈]?\s*([1-3])\s*학년\s*[\)\]）】>〉]?\s*$/;
   const SEM_MARK   = /^[\(\[（【<〈]?\s*([1-2])\s*학기\s*[\)\]）】>〉]?\s*$/;
   const SEM_PREFIX = /^[\(\[（【<〈]?\s*([1-2])\s*학기\s*[\)\]）】>〉]?\s*/;
   const GRADE_PREFIX = /^[\(\[（【<〈]?\s*([1-3])\s*학년\s*[\)\]）】>〉]?\s*/;
-  /* 성적표 행 — 88/71.2(14.3) 같은 꼴이 있으면 세특이 아니라 점수표다 */
-  const SCORE_ROW = /\d{1,3}\s*\/\s*\d{1,3}(\.\d+)?|\d\s*등급\s*$|성취도\s*\(/;
   /* 표 머리글 */
   const TABLE_HEAD = /^(학년|학기)?\s*(영역|교과|과목|시간|특기\s*사항|학점수|원점수|성취도|석차\s*등급|이수\s*시간|창의적)/;
 
@@ -118,6 +129,15 @@
       .replace(/^\(?\s*\d{1,3}\s*\)?\s+/, '')          // 앞에 남은 시간 숫자
       .trim();
   }
+
+  /* 접힌 줄을 잇는다. 숫자가 줄 끝에서 잘렸으면(1 / 5.2%) 띄우지 않아야 원래 값이 된다. */
+  const joinLine = (a, b) => (a + (/\d$/.test(a) && /^[\d.%]/.test(b) ? '' : ' ') + b).trim();
+  /* 문장이 아직 끝나지 않았는가 — 끝나지 않았으면 다음 줄 첫머리의 '2학년'은 새 칸이 아니라 이어지는 말이다 */
+  const midSentence = t => !!t && !/([.!?]|함|음|임|됨|짐|남|봄|옴|큼|줌|김|움)$/.test(t.trim());
+  /* '2 명의 친구'의 2 는 학년이 아니라 문장 속 숫자다 */
+  const COUNTER = /^(명|번|회|차|시간|개|주|학기|학년|인|단계|가지|년|월|일|배|위|등|분|초|점|권|편|팀|건|쪽|장|종)/;
+  const HEAD_WORDS = /^(학년|학기|영역|교과|과목|시간|특기사항|특기|사항|학점수?|단위수|이수단위|이수시간|이수|원점수.*|\(표준편차\)|성취도.*|\(수강자수\)|수강자수|분포비율|석차등급|석차|등급|창의적|체험활동상황|체험활동|비고)$/;
+  const allHeadWords = s => s.split(/\s+/).every(w => HEAD_WORDS.test(w));
 
   /* 세특 과목명으로 쓸 만한가 — 문장이 아니라 이름처럼 보이는가 */
   function looksLikeSubject(s, known) {
@@ -146,6 +166,7 @@
     let zone = '_etc';          // award | activity | setuk | reading | behavior | subjectHead | _etc
     let grade = '', sem = '';
     let curAct = null, curSetuk = null, curBeh = null;
+    let inTable = false;        // 성적표 안 — 머리글부터 세특이 시작될 때까지의 조각은 문장이 아니다
 
     const pushAct = (area, g, body) => {
       body = cleanBody(body);
@@ -154,25 +175,39 @@
       curSetuk = curBeh = null;
     };
     const pushSetuk = (subject, g, s, body) => {
-      curSetuk = { id: uid(), grade: g || grade || '', semester: s || sem || '', subject, text: cleanBody(body) };
+      curSetuk = { id: uid(), grade: g || grade || '', semester: s || sem || '', subject, text: String(body || '').trim() };
       out.setuk.push(curSetuk);
       curAct = curBeh = null;
     };
     const pushBeh = (g, body) => {
-      curBeh = { id: uid(), grade: g || grade || '', text: cleanBody(body) };
+      curBeh = { id: uid(), grade: g || grade || '', text: String(body || '').trim() };
       out.behavior.push(curBeh);
       curAct = curSetuk = null;
     };
 
-    for (const raw of lines) {
-      const line = deco(raw);
+    for (let li = 0; li < lines.length; li++) {
+      const line = deco(lines[li]);
       if (!line) continue;
+      /* 학년 칸이 따로 떨어져 '2' 한 글자만 있는 줄 — 쪽번호로 보고 버리면 뒤의 기록이 앞 학년에 붙는다 */
+      if (/^[1-3]$/.test(line)) {
+        if (zone === 'activity' && ACT_ALIAS.some(a => a.re.test(lines[li + 1] || ''))) { grade = line; continue; }
+        if (zone === 'behavior' && Number(line) === (curBeh ? Number(curBeh.grade) || 0 : 0) + 1) { grade = line; curBeh = null; continue; }
+      }
       /* ⓪ 문서확인번호·발급정보·쪽번호·마스킹 자국은 조용히 버린다 (화면에도 남기지 않는다) */
       if (DROP_LINE.test(line) || PAGE_MARK.test(line) || /^\[[^\]]{2,14}삭제\]$/.test(line)) continue;
 
+      /* '세 부 능 력 및 특 기 사 항' 처럼 한 글자씩 띄운 머리글은 붙여서 본다 */
+      const packed = line.length <= 40 && /(^|\s)[가-힣]\s[가-힣]\s[가-힣]/.test(line) ? line.replace(/\s/g, '') : '';
+      /* 쪽이 바뀔 때마다 되풀이되는 표 머리글 — 앞 쪽의 문장이 이어지므로 읽던 칸을 닫지 않는다 */
+      if (/^과목세부능력및특기사항$/.test(packed)) { zone = 'setuk'; inTable = false; continue; }
+      if (packed && zone === 'activity' && /^창의적체험활동상황$/.test(packed)) continue;
+      if (packed && zone === 'behavior' && /^(학년)?행동특성및종합의견$/.test(packed)) continue;
+      if (/^(봉사활동실적|학교생활기록부)$/.test(packed)) { zone = '_etc'; curAct = curSetuk = curBeh = null; continue; }
+      if (/^해당\s*사항\s*없음$/.test(line)) continue;
       /* ① 큰 영역 머리글 */
-      const head = line.length <= 40 && BIG_HEAD.find(h => h.re.test(line));
+      const head = line.length <= 40 && BIG_HEAD.find(h => h.re.test(line) || (packed && h.re.test(packed.replace(/^(학년|과목)/, ''))));
       if (head) {
+        inTable = false;
         zone = head.key;
         if (head.key === 'subjectHead' || head.key === 'setuk') sem = sem || '';
         curAct = curSetuk = curBeh = null;
@@ -183,7 +218,11 @@
       if ((m = line.match(GRADE_MARK))) { grade = m[1]; curAct = curSetuk = curBeh = null; continue; }
       if ((m = line.match(SEM_MARK)))   { sem = m[1]; curSetuk = null; continue; }
       /* ③ 표 머리글은 버린다 */
-      if (line.length <= 40 && TABLE_HEAD.test(line) && !/[.]/.test(line)) { out.dropped.push(line); continue; }
+      const reading = curAct || curSetuk || curBeh;      // 읽던 문장이 있으면 표 낱말만으로 된 줄만 머리글로 본다
+      if (line.length <= 60 && TABLE_HEAD.test(line) && !/[.]/.test(line) && (allHeadWords(line) || (!reading && line.length <= 40))) {
+        if (/학점|단위수|원점수/.test(line)) { inTable = true; curSetuk = null; }
+        out.dropped.push(line); continue;
+      }
 
       /* ④ 창의적 체험활동 표 행 — [학년] 영역 [시간] 내용 */
       let rest = line, g2 = '';
@@ -199,10 +238,15 @@
 
       /* ⑤ 세특 */
       if (zone === 'setuk' || zone === 'subjectHead') {
-        if (SCORE_ROW.test(line)) { out.dropped.push(line); continue; }   // 성적표 행
+        if (/^[<〈《＜]\s*(진로\s*선택|체육|융합\s*선택|일반\s*선택|공통)[^>〉》＞]{0,14}[>〉》＞]$/.test(line)) { curSetuk = null; out.dropped.push(line); continue; }
+        if (inTable && !SUBJ_BRACKET.test(line) && !SUBJ_COLON.test(line)) { out.dropped.push(line); continue; }
+        inTable = false;
+        if (isGradeLine(line)) { out.dropped.push(line); continue; }   // 성적표 행
         let body = line, g3 = '', s3 = '';
         const gp = body.match(GRADE_PREFIX); if (gp) { g3 = gp[1]; body = body.slice(gp[0].length); }
         const sp = body.match(SEM_PREFIX);   if (sp) { s3 = sp[1]; body = body.slice(sp[0].length); }
+        /* '2학년 후배들에게 …' 처럼 이어지는 문장의 첫머리면 학년 표시가 아니다 */
+        if (curSetuk && (g3 || s3) && !/^[\(\[（【<〈]/.test(line) && !SUBJ_BRACKET.test(body) && !SUBJ_COLON.test(body)) { body = line; g3 = s3 = ''; }
         if (g3) grade = g3;
         if (s3) sem = s3;
         if (!body) continue;
@@ -210,8 +254,9 @@
         let mb = body.match(SUBJ_BRACKET);
         if (mb && looksLikeSubject(mb[1], known)) { pushSetuk(mb[1].trim(), grade, sem, mb[2]); continue; }
         let mc = body.match(SUBJ_COLON);
+        if (mc && /\d[:：]\d/.test(body.slice(0, mc[1].length + 2)) && !known.includes(mc[1].trim())) mc = null;   // '1:2 비율' 의 쌍점
         if (mc && looksLikeSubject(mc[1], known)) { pushSetuk(mc[1].trim(), grade, sem, mc[2]); continue; }
-        if (curSetuk) { curSetuk.text = (curSetuk.text + ' ' + body).trim(); continue; }
+        if (curSetuk) { curSetuk.text = joinLine(curSetuk.text, body); continue; }
         /* 과목을 못 가린 줄 — 버리지 않고 '과목 미상'으로 남겨 사람이 고치게 한다 */
         pushSetuk('', grade, sem, body);
         continue;
@@ -221,10 +266,10 @@
       if (zone === 'behavior') {
         let body = line, g4 = '';
         const bm = body.match(/^([1-3])\s+(?=[가-힣])/);
-        if (bm) { g4 = bm[1]; body = body.slice(bm[0].length); }
-        const gp = body.match(GRADE_PREFIX); if (gp) { g4 = gp[1]; body = body.slice(gp[0].length); }
+        if (bm && !(curBeh && COUNTER.test(body.slice(bm[0].length)))) { g4 = bm[1]; body = body.slice(bm[0].length); }
+        const gp = body.match(GRADE_PREFIX); if (gp && !(curBeh && midSentence(curBeh.text) && !/^[:：]/.test(body.slice(gp[0].length)))) { g4 = gp[1]; body = body.slice(gp[0].length); }
         if (g4) grade = g4;
-        if (curBeh && !g4) { curBeh.text = (curBeh.text + ' ' + body).trim(); continue; }
+        if (curBeh && !g4) { curBeh.text = joinLine(curBeh.text, body); continue; }
         pushBeh(grade, body);
         continue;
       }
@@ -237,7 +282,7 @@
       if (zone === 'award') { out.award.push({ id: uid(), grade, text: line }); continue; }
 
       /* ⑧ 창의적 체험활동 구획 안에서 영역 없이 이어지는 줄 */
-      if (zone === 'activity' && curAct) { curAct.text = (curAct.text + ' ' + cleanBody(line)).trim(); continue; }
+      if (zone === 'activity' && curAct) { curAct.text = curAct.text ? joinLine(curAct.text, line) : cleanBody(line); continue; }
 
       out.dropped.push(line);
     }
@@ -696,7 +741,7 @@
       const y = tr.length > 5 ? Math.round(tr[5]) : null;
       const x = tr.length > 4 ? tr[4] : null;
       if (lastY != null && y != null && Math.abs(y - lastY) > 2) flush();      // 줄이 바뀜
-      if (buf && x != null && lastEnd != null && x - lastEnd > 1) buf += ' ';  // 칸이 떨어져 있으면 띄어쓰기
+      if (buf && x != null && lastEnd != null && (x - lastEnd > 1 || x < lastEnd - 4)) buf += ' ';  // 칸이 떨어져 있으면 띄어쓰기
       buf += str;
       if (x != null) lastEnd = x + (Number(it.width) || 0);
       if (y != null) lastY = y;
@@ -739,11 +784,12 @@
         }
         throw new Error('PDF를 여는 데 실패했습니다: ' + (e.message || '알 수 없는 오류'));
       }
-      let text = '';
+      let text = '', carry = null;
       for (let i = 1; i <= doc.numPages; i++) {
         const page = await doc.getPage(i);
-        const c = await page.getTextContent();
-        text += pageLines(c.items).join('\n') + '\n';
+        const r = await global.GradeTable.readPage(page, pdfjsLib, carry, pageLines);
+        carry = r.carry;
+        text += r.lines.join('\n') + '\n';
       }
       if (text.replace(/\s/g, '').length < 30) {
         /* 글자가 없는 PDF = 스캔·사진본. 던지되, 호출하는 쪽이 OCR을 권할 수 있게 표시한다. */
@@ -794,92 +840,43 @@
     const total = doc.numPages;
     if (o.onStage) o.onStage('엔진 준비 중…', 0, total);
 
-    const worker = await Tess.createWorker('kor', 1, {
+    /* 한글은 한국어 자료로, 성적표의 숫자·성취도 칸은 영문 자료로 읽는다.
+       한국어 자료로 읽으면 'A'가 '스', 'B'가 '8'로 바뀌는 일이 잦다. */
+    const make = lang => Tess.createWorker(lang, 1, {
       workerPath: abs(TESS_DIR + 'worker.min.js'),
       corePath: abs(TESS_DIR),
       langPath: abs(TESS_DIR + 'lang'),
       gzip: true,
     });
+    const made = await Promise.allSettled([make('kor'), make('eng')]);
+    const stop = () => Promise.all(made.map(m => (m.value ? m.value.terminate().catch(() => {}) : null)));
+    const failed = made.find(m => m.status === 'rejected');
+    if (failed) { await stop(); throw new Error('OCR 학습 자료를 불러오지 못했습니다: ' + ((failed.reason && failed.reason.message) || failed.reason)); }
+    const workers = { kor: made[0].value, num: made[1].value };
     let text = '';
     try {
+      const state = { carry: null };
       for (let i = 1; i <= total; i++) {
         if (o.isCancelled && o.isCancelled()) throw new Error('사용자가 중단했습니다.');
         if (o.onStage) o.onStage(`${i}쪽 읽는 중…`, i - 1, total);
         const page = await doc.getPage(i);
-        const vp = page.getViewport({ scale: 2 });          // 200dpi 정도 — 작은 글씨도 읽히는 선
+        const vp = page.getViewport({ scale: global.GradeScan.DPI / 72 });   // 작은 숫자의 소수점까지 보이는 크기
         const cv = document.createElement('canvas');
         cv.width = vp.width; cv.height = vp.height;
-        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-        const r = await worker.recognize(cv);
-        text += (r.data.text || '') + '\n';
+        await page.render({ canvasContext: cv.getContext('2d', { willReadFrequently: true }), viewport: vp }).promise;
+        text += (await global.GradeScan.readPage(cv, workers, state)) + '\n';
         cv.width = cv.height = 0;                            // 메모리 반환
       }
     } finally {
-      try { await worker.terminate(); } catch (e) {}
+      await stop();
     }
     if (o.onStage) o.onStage('마무리 중…', total, total);
     return tidyOcr(text);
   }
 
   /* ---------- 8) 교과학습발달상황 표에서 과목 성적 읽기 ----------
-     생기부의 성적표는 학교·발급 경로마다 조금씩 다르다. 공통으로 나타나는
-     "원점수/과목평균(표준편차) 성취도(수강자수) 석차등급" 형태만 잡고,
-     못 읽은 줄은 조용히 버린다. 읽은 결과는 반드시 사람이 검수한다. */
-  const AREA_FIX = {
-    국어: '국어', 수학: '수학', 영어: '영어', 과학: '과학', 한국사: '한국사',
-    사회: '사회', '사회(역사/도덕포함)': '사회', '사회(역사/도덕 포함)': '사회',
-    '역사': '사회', '도덕': '사회',
-    체육: '체육', 예술: '예술', '예술(음악/미술)': '예술',
-    '기술·가정': '기술·가정', 기술가정: '기술·가정', '기술ㆍ가정': '기술·가정',
-    정보: '정보', 제2외국어: '제2외국어', 한문: '한문', 교양: '교양',
-  };
-  /* 성적 한 칸: "원점수/과목평균(표준편차) 성취도(수강자수) 석차등급"
-     표준편차·성취도·수강자수·석차등급은 학교와 과목 구분에 따라 없을 수 있다.
-     ↓ 줄 단위용 / 한 줄로 뭉친 텍스트 훑기용 — 정규식 리터럴로 둔다(이스케이프 사고 방지). */
-  const LINE_RE = /^([1-2])\s*(?:학기)?\s+([가-힣][가-힣·ㆍ]{0,9}(?:\s*\([^)]{0,24}\))?)\s+(.+?)\s+(\d{1,2})\s*(?:단위|학점)?\s+(\d{1,3}(?:\.\d+)?)\s*\/\s*(\d{1,3}(?:\.\d+)?)\s*(?:\(\s*(\d{1,3}(?:\.\d+)?)\s*\))?\s*([A-E])?\s*(?:\(\s*(\d{1,4})\s*\))?\s*(\d(?:\.\d)?)?\s*(?:등급)?\s*$/;
-  const SCAN_RE = /([1-2])\s*(?:학기)?\s+([가-힣][가-힣·ㆍ]{0,9}(?:\s*\([^)]{0,24}\))?)\s+([가-힣A-Za-zⅠⅡⅢI\d·ㆍ ]{2,22}?)\s+(\d{1,2})\s*(?:단위|학점)?\s+(\d{1,3}(?:\.\d+)?)\s*\/\s*(\d{1,3}(?:\.\d+)?)\s*(?:\(\s*(\d{1,3}(?:\.\d+)?)\s*\))?\s*([A-E])?\s*(?:\(\s*(\d{1,4})\s*\))?\s*(\d(?:\.\d)?)?\s*(?:등급)?/g;
-
-  function pushRow(out, grade, m) {
-    const num = v => (v == null || v === '' ? null : Number(v));
-    const subject = String(m[3]).trim();
-    const area = String(m[2]).replace(/\s+/g, '').trim();
-    if (!/[가-힣]/.test(subject) || subject.length > 24) return;
-    if (!/[가-힣]/.test(area)) return;
-    out.push({
-      grade: grade || 1, semester: Number(m[1]),
-      area: AREA_FIX[area] || area, subject,
-      credits: num(m[4]), rawScore: num(m[5]), mean: num(m[6]), stdev: num(m[7]),
-      achievement: m[8] || null, takers: num(m[9]), rank: num(m[10]),
-    });
-  }
-
-  function parseGrades(text) {
-    const src = String(text || '');
-    const rows = [];
-    let grade = null;
-    /* ① 줄 단위 — 제대로 줄이 나뉜 텍스트 */
-    src.split(/\r?\n/).forEach(raw => {
-      const line = raw.replace(/\s+/g, ' ').trim();
-      if (!line) return;
-      const g = line.match(/^\[?\s*([1-3])\s*학년\s*\]?/);
-      if (g && line.length < 24) { grade = Number(g[1]); return; }
-      const m = line.match(LINE_RE);
-      if (m) pushRow(rows, grade, m);
-    });
-    if (rows.length) return rows;
-
-    /* ② 한 줄로 뭉친 텍스트 — 학년 표시를 따라가며 성적칸을 훑는다 */
-    const marks = [...src.matchAll(/([1-3])\s*학년/g)].map(m => ({ at: m.index, g: Number(m[1]) }));
-    const gradeAt = pos => {
-      let g = null;
-      for (const mk of marks) { if (mk.at <= pos) g = mk.g; else break; }
-      return g;
-    };
-    SCAN_RE.lastIndex = 0;
-    let m;
-    while ((m = SCAN_RE.exec(src)) !== null) pushRow(rows, gradeAt(m.index), m);
-    return rows;
-  }
+     실제로 읽는 일은 gradetable.js 가 한다. 읽은 결과는 반드시 사람이 검수한다. */
+  const { AREA_FIX, parseGrades, checkRow, isGradeLine } = global.GradeTable;
 
   /* 국·수·영·사·과 5교과를 학기별로 집계 — 평균 등급·평균 원점수·이수단위 합 */
   const CORE5 = ['국어', '수학', '영어', '사회', '과학'];
@@ -936,30 +933,53 @@
     return xlsxPromise;
   }
 
-  const GRADE_COLS = ['학년', '학기', '교과', '과목', '이수단위', '원점수', '과목평균', '표준편차', '성취도', '수강자수', '석차등급'];
+  const DIST_COLS = ['A비율(%)', 'B비율(%)', 'C비율(%)', 'D비율(%)', 'E비율(%)'];
+  const GRADE_COLS = ['학년', '학기', '교과', '과목', '이수단위', '원점수', '과목평균', '표준편차', '성취도', ...DIST_COLS, '수강자수', '석차등급'];
   const COL_KEY = { 학년: 'grade', 학기: 'semester', 교과: 'area', 과목: 'subject', 이수단위: 'credits',
     원점수: 'rawScore', 과목평균: 'mean', 표준편차: 'stdev', 성취도: 'achievement', 수강자수: 'takers', 석차등급: 'rank' };
 
-  /* 내려받을 양식 — 이미 읽은 성적이 있으면 그 값을 채워서 준다 */
-  async function gradeWorkbook(rows) {
+  /* 빈 양식에 넣는 보기 — 교육과정마다 학생부에 적히는 칸이 다르다 */
+  const SAMPLE_ROWS = {
+    2022: [
+      { grade: 1, semester: 1, area: '국어', subject: '공통국어1', credits: 4, rawScore: 92, mean: 71.2, achievement: 'A', dist: { A: 21.4, B: 24.6, C: 22.1, D: 18.3, E: 13.6 }, takers: 312, rank: 2 },
+      { grade: 1, semester: 1, area: '수학', subject: '공통수학1', credits: 4, rawScore: 84, mean: 65.4, achievement: 'B', dist: { A: 15.2, B: 20.8, C: 21.5, D: 19.4, E: 23.1 }, takers: 312, rank: 2 },
+    ],
+    2015: [
+      { grade: 2, semester: 1, area: '수학', subject: '수학Ⅰ', credits: 4, rawScore: 88, mean: 65.4, stdev: 14.1, achievement: 'B', takers: 312, rank: 3 },
+      { grade: 3, semester: 1, area: '수학', subject: '기하', credits: 3, rawScore: 91, mean: 74.6, achievement: 'A', dist: { A: 48.3, B: 30.2, C: 21.5 }, takers: 118 },
+    ],
+  };
+
+  /* 내려받을 양식 — 이미 읽은 성적이 있으면 그 값을 채워서 준다.
+     2022 개정은 표준편차가 적히지 않으므로 그 칸을 빼고 준다(값이 이미 있으면 남긴다). */
+  async function gradeWorkbook(rows, curr) {
     const XLSX = await loadXlsx();
-    const body = (rows && rows.length ? rows : [
-      { grade: 1, semester: 1, area: '국어', subject: '공통국어1', credits: 4, rawScore: 92, mean: 71.2, stdev: 12.3, achievement: 'A', takers: 312, rank: 2 },
-      { grade: 1, semester: 1, area: '수학', subject: '공통수학1', credits: 4, rawScore: 88, mean: 65.4, stdev: 14.1, achievement: 'B', takers: 312, rank: 3 },
-    ]).map(r => GRADE_COLS.map(c => {
-      const v = r[COL_KEY[c]];
+    const cur = curr === '2015' ? '2015' : '2022';
+    const src = rows && rows.length ? rows : SAMPLE_ROWS[cur];
+    const cols = GRADE_COLS.filter(c => c !== '표준편차' || cur === '2015' || src.some(r => r.stdev != null && r.stdev !== ''));
+    const body = src.map(r => cols.map(c => {
+      const v = DIST_COLS.includes(c) ? (r.dist || {})[c[0]] : r[COL_KEY[c]];
       return v == null ? '' : v;
     }));
-    const aoa = [GRADE_COLS, ...body];
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = [6, 6, 10, 18, 8, 8, 9, 9, 8, 9, 9].map(w => ({ wch: w }));
+    const ws = XLSX.utils.aoa_to_sheet([cols, ...body]);
+    ws['!cols'] = cols.map(c => ({ wch: c === '과목' ? 18 : 10 }));
+    const guide = XLSX.utils.aoa_to_sheet([
+      ['성취도별 분포비율 적는 법'],
+      ['학생부의 「성취도별 분포비율」 칸에 A(21.4) B(24.6) … 처럼 적힌 숫자를 A비율~E비율 칸에 하나씩 옮겨 적습니다. 합은 100이 되어야 합니다.'],
+      [Dist.RULES[2022]], [Dist.RULES[2015]],
+      ['학생부에 없는 값은 비워 두세요. 어림해서 채우면 해석이 틀어집니다.'],
+      [], ['각 비율이 뜻하는 것'],
+      ...Dist.MEANING.map(([k, t]) => [`${k}: ${t}`]),
+    ]);
+    guide['!cols'] = [{ wch: 130 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, '교과성적');
+    XLSX.utils.book_append_sheet(wb, guide, '작성 안내');
     return { XLSX, wb };
   }
 
-  async function downloadGradeTemplate(rows, filename) {
-    const { XLSX, wb } = await gradeWorkbook(rows);
+  async function downloadGradeTemplate(rows, filename, curr) {
+    const { XLSX, wb } = await gradeWorkbook(rows, curr);
     /* XLSX.writeFile에 맡기면 브라우저에 따라 파일 이름이 'download'로 떨어진다.
        직접 Blob을 만들어 이름을 지정한다. */
     const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
@@ -986,6 +1006,21 @@
     const head = (aoa[h] || []).map(c => String(c).replace(/\s/g, ''));
     const idx = {};
     GRADE_COLS.forEach(c => { const i = head.indexOf(c.replace(/\s/g, '')); if (i >= 0) idx[COL_KEY[c]] = i; });
+    /* 분포비율 — A~E 다섯 칸, 또는 "A(21.4) B(24.6) …"를 통째로 적은 한 칸 */
+    const distIdx = {};
+    head.forEach((c, i) => {
+      const m = /비율|분포/.test(c) && c.match(/[A-Ea-e]/g);
+      if (m && m.length === 1) distIdx[m[0].toUpperCase()] = i;
+    });
+    const distText = head.findIndex(c => /분포비율/.test(c) && !/[A-E]/i.test(c));
+    const pct = v => num(String(v == null ? '' : v).replace('%', ''));
+    const readDist = r => {
+      const d = Dist.clean(Object.fromEntries(Object.entries(distIdx).map(([k, i]) => [k, pct(r[i])])));
+      if (!d) return distText >= 0 ? Dist.parse(r[distText]) : null;
+      /* 엑셀 '백분율' 서식 칸은 21.4%가 0.214로 저장된다 */
+      if (Object.keys(d).length > 1 && Dist.LV.reduce((n, k) => n + (d[k] || 0), 0) <= 1.05) Object.keys(d).forEach(k => { d[k] = Math.round(d[k] * 1000) / 10; });
+      return d;
+    };
     if (idx.subject == null) throw new Error('"과목" 열을 찾지 못했습니다. 내려받은 양식의 머리글을 그대로 두고 값만 채워 주세요.');
     const num = v => { const t = String(v == null ? '' : v).trim(); return t === '' ? null : (isNaN(Number(t)) ? null : Number(t)); };
     const rows = [];
@@ -1000,7 +1035,7 @@
         area: AREA_FIX[String(r[idx.area] == null ? '' : r[idx.area]).replace(/\s/g, '')] || String(r[idx.area] == null ? '' : r[idx.area]).trim() || '기타',
         subject,
         credits: num(r[idx.credits]), rawScore: num(r[idx.rawScore]), mean: num(r[idx.mean]), stdev: num(r[idx.stdev]),
-        achievement: /^[A-E]$/.test(ach) ? ach : null,
+        achievement: /^[A-E]$/.test(ach) ? ach : null, dist: readDist(r),
         takers: num(r[idx.takers]), rank: num(r[idx.rank]),
       });
     }
@@ -1008,5 +1043,5 @@
     return rows;
   }
 
-  global.Record = { mask, splitSections, parseRecord, sectionsToParsed, sectionsToText, sectionSubjects, ACT_ORDER, extractSubjectNotes, rawSubjects, diagnose, readFile, ocrFile, tidyOcr, parseGrades, summarizeGrades, downloadGradeTemplate, readGradeFile, GRADE_COLS, SECTIONS };
+  global.Record = { mask, splitSections, parseRecord, sectionsToParsed, sectionsToText, sectionSubjects, ACT_ORDER, extractSubjectNotes, rawSubjects, diagnose, readFile, ocrFile, tidyOcr, parseGrades, checkRow, summarizeGrades, downloadGradeTemplate, readGradeFile, GRADE_COLS, SECTIONS };
 })(window);

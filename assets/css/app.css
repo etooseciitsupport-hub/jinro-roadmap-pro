@@ -536,3 +536,45 @@ table.prov th,table.prov td{border-top:1px solid var(--line);padding:7px 6px;tex
   .snu-dtbl td,#report .snu-dtbl td{border:0;padding:3px 0;text-align:left!important;white-space:normal}
   .snu-dtbl td.num[data-l]::before,.snu-dtbl td[data-l="기준과 근거"]::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;color:var(--sub)}
 }
+
+/* ===== v8.6에서 가져온 화면 — 분포비율·선택 안내·표지·대학별 대조 ===== */
+.ach-bar.dist{min-width:170px;height:16px;gap:0;padding:0}.ach-bar.dist .seg{padding:0;gap:0;border-radius:0;white-space:nowrap}
+.distN{display:block;font-size:10.5px;color:var(--sub);white-space:nowrap;margin-top:3px}.report .distN{color:var(--r-ink2);font-size:10px}.distT td.num{white-space:nowrap}
+.scard .ach-bar{min-width:0;height:7px;border-radius:3px;margin-top:5px}.scard .ach-bar .seg{font-size:0}
+.distT td,.distT th{font-size:12px;line-height:1.55}.distT tbody th{white-space:normal;min-width:70px;color:inherit}
+.distT td:last-child{min-width:210px}.distT .vb{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700;background:var(--chip)}
+.distN.long{white-space:normal}.distT .vb.more{background:#fbeed3;color:#7a5312}.univT td:nth-child(2),.univT td:nth-child(3){white-space:nowrap}
+.distT .vb.good{background:#dcebe0;color:#2f5440}.distT .vb.bad{background:#f6dfda;color:#8d3a2e}
+.report .distT .ach-bar.dist{min-width:150px}.report .distT th,.report .distT td{padding:6px 8px}.report .distT td:last-child{min-width:0}
+.pickguide{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:4px 16px;font-size:13.5px;line-height:1.7}
+.pickguide>div{padding:10px 0}
+.pickguide>div+div{border-top:1px dashed var(--line)}
+.pickguide ul{margin:4px 0 0;padding-left:18px}
+.pickguide summary{cursor:pointer}
+.pickguide .note{font-size:12.5px}
+/* 표지 — 저장·인쇄할 때만 나온다. 치수는 A4 한 장(210×297mm) 기준 */
+.front{display:none;position:relative;background:#fff}
+.pdffront .front{display:block;width:100%;height:100%}
+.front-frame{position:absolute;inset:3mm;border:4px double #1f4e79}
+.front-title{position:absolute;left:0;right:0;top:28mm;text-align:center;white-space:nowrap;line-height:1.3;
+  font-family:'Batang','바탕','AppleMyungjo','Nanum Myeongjo','NanumMyeongjo',serif;font-size:21mm;font-weight:700;color:#1f3864}
+.report table.front-id{position:absolute;right:22mm;bottom:33mm;width:100mm;margin:0;table-layout:fixed;
+  border-collapse:collapse;border-top:1.5px solid #222;border-bottom:1.5px solid #222}
+.report table.front-id td{border:0!important;padding:3mm 2mm;text-align:center;font-size:4.4mm;line-height:1.4;
+  color:#222;background:#fff!important;word-break:keep-all;overflow-wrap:anywhere}
+.report table.front-id td:first-child{width:28mm;border-right:1px dashed #555!important}
+.report table.front-id tr:first-child td{border-bottom:1px dashed #555!important}
+.report table.front-id td.nm{font-size:5.6mm;font-weight:800}
+
+/* ===== 대학별 서류평가 기준 대조 (univ.js) ===== */
+.uax{margin:2px 0;line-height:1.7}.uniT td:nth-child(n+3),.uniD td,.uniD tbody th{text-align:left!important}.uniD tbody th{background:var(--panel2)}.uniD td:first-child{width:36%}#univBox .axlabel{margin-top:14px;font-size:14px}#univBox .axlabel .vb,#univBox .evd .vb{border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700;background:var(--chip)}#univBox .vb.good{background:#dcebe0;color:#2f5440}#univBox .vb.bad{background:#f6dfda;color:#8d3a2e}#univBox ul.note{padding-left:18px;margin:6px 0}.uniT td:nth-child(3){min-width:210px}.uniD td{min-width:150px;white-space:normal!important}
+.upick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.udet{margin-top:10px}.udet summary{cursor:pointer;font-size:13px;font-weight:700}
+.report .uniT td:nth-child(3){min-width:0;width:32%}.report .uniD td{min-width:0}
+
+@page front{ size:A4; margin:0; }   /* 표지는 여백 없이 한 장 */
+@media print{
+  #univBox{display:none!important}
+  .front{display:block;height:264mm;break-after:page;page-break-after:always}
+  @supports (page:front){ .front{page:front;width:210mm;height:296mm} }
+}
+@media (max-width:720px){#univBox .uniD{min-width:0;width:100%}#univBox .uniD td,#univBox .uniD th{min-width:0!important;white-space:normal}}

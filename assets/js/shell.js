@@ -117,7 +117,7 @@
     if (S.research && S.research.subjects && S.research.subjects[sub])
       act.appendChild(el('button', { class: 'btn ghost', type: 'button', text: '도서·논문', onclick: () => H().openResearch(sub) }));
     if (!past) act.appendChild(el('button', { class: 'btn ghost', type: 'button', text: '로드맵에서 빼기', onclick: () => {
-      S.selected.delete(sub); S.manual = S.manual.filter(x => x !== sub);   // 직접 추가한 과목은 목록에서도 뺀다
+      S.selected.delete(sub); S.manual = S.manual.filter(x => x !== sub); S.fromRecord = S.fromRecord.filter(x => x !== sub);   // 직접 추가한 과목은 목록에서도 뺀다
       H().renderBuilder(); H().persist(null); H().renderDesign(); H().renderHome();
       dismiss(); H().banner('info', `${sub} 과목을 뺐습니다.`, '아래 [변경 이력]에서 되돌릴 수 있습니다.');
     } }));
