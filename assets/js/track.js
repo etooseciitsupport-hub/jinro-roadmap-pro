@@ -22,9 +22,12 @@
   }
 
   if (on) {
-    gtag('js', new Date());
-    gtag('config', GA_ID, { send_page_view: false, page_location: cleanURL(), page_title: '247 PRO',
+    /* 새 GA4 속성은 config에 적은 값을 무시한다(페이지 내 구성 중복 무시) — 반드시 set으로 js보다 먼저 보낸다 */
+    gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
+    gtag('set', { send_page_view: false, page_location: cleanURL(), page_title: '247 PRO',
       allow_google_signals: false, allow_ad_personalization_signals: false });
+    gtag('js', new Date());
+    gtag('config', GA_ID, { send_page_view: false });
     const s = document.createElement('script');
     s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
     document.head.appendChild(s);

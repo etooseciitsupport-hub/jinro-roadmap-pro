@@ -64,7 +64,9 @@ const answer = async page => {
   check('탐구·리포트·인쇄를 순서대로 센다', names(log).slice(3).join() === 'view:inq,view:report,report_print', names(log));
   const text = JSON.stringify(log), bad = [saved.name, saved.key, saved.school, saved.major, saved.program, school.schoolId, '홍길동', encodeURIComponent('홍길동'), ...saved.subs].filter(v => v && text.includes(v));
   check('개인정보·학교·학과·과목이 나가지 않는다', !bad.length, bad);
-  const cfg = log.find(x => x[0] === 'config')[2];
+  const order = log.map(x => x[0]), cfg = log.find(x => x[0] === 'set')[1], consent = log.find(x => x[0] === 'consent')[2];
+  check('설정(set)을 GA 시작보다 먼저 보낸다', order.indexOf('consent') < order.indexOf('js') && order.indexOf('set') < order.indexOf('js') && cfg.send_page_view === false, order.slice(0, 5));
+  check('광고용 저장·전송을 막는다', ['ad_storage', 'ad_user_data', 'ad_personalization'].every(k => consent[k] === 'denied'), consent);
   check('주소에는 홍보 경로만 남는다', cfg.page_location === E2E.BASE + '?utm_source=qr&utm_campaign=daechi', cfg.page_location);
   check('광고 기능을 끈다', cfg.allow_google_signals === false && cfg.allow_ad_personalization_signals === false);
   check('꼬리말 안내가 보인다', await page.locator('#trackNote').isVisible());
