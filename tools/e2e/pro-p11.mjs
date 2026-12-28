@@ -33,7 +33,8 @@ ok('없는 이름', (await hits('없는학교이름'))[0].includes('일치하는
 const files = [];
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.json') && files.push(path.join(d, e.name)));
 walk(path.join(E2E.ROOT, 'data/schools'));
-const docs = files.map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
+// fault-and-print가 잠시 만드는 깨진 시험 파일은 건너뛴다(동시에 돌릴 때)
+const docs = files.filter(f => !/broken/.test(f)).map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
 const once = d => docs.filter(x => x.name.includes(d.name)).length === 1;
 const full = docs.find(d => once(d) && d.tracks.length === 1 && !d.tracks[0].cohort && [[1], [2], [1, 2]].every(s => d.tracks[0].phases.some(p => p.grade === 3 && p.requiredPickCount && JSON.stringify(p.semesters) === JSON.stringify(s))) && Object.values(d.tracks[0].pickInfo || {}).every(x => x === 'full'));
 await choose(full.name);
