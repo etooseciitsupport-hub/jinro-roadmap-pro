@@ -3,6 +3,8 @@
   'use strict';
   const { $, $$, el, esc, loadJSON } = Core;
   const H = () => window.JinroHost;
+  const seen = step => { if (window.Track) window.Track.screen(step); };
+  const did = (name, kind) => { if (window.Track) window.Track.event(name, kind); };
   const FLAG = { onb: 'jrp.onb', resume: 'jrp.resume' };
   const flag = {
     get(k) { try { return localStorage.getItem(FLAG[k]); } catch (e) { return null; } },
@@ -27,6 +29,7 @@
     popping = false;
   });
   function onGo(step) {
+    if (step !== 'design') seen(step);   // 과목·탐구는 showDesignPane 에서 센다
     if (overlay) { const o = overlay; overlay = null; o.close(); history.replaceState(null, '', '#' + step); return; }
     if (popping || location.hash === '#' + step) return;
     history[location.hash ? 'pushState' : 'replaceState'](null, '', '#' + step);
@@ -150,6 +153,7 @@
     if (redo) Object.assign(A, { redo, step: 'grade', grade: redo.entryGrade, school: redo.schoolPath ? { path: redo.schoolPath } : null, trackId: redo.trackId,
       major: redo.majorId, program: redo.programId, taken: new Set(redo.takenSubjects || []) });
     $('#onb').hidden = false; document.body.classList.add('locked-scroll');
+    did('roadmap_start', redo ? 'redo' : 'new');
     draw();
   }
   function closeOnb() { $('#onb').hidden = true; document.body.classList.remove('locked-scroll'); flag.set('onb', 'done'); }
@@ -303,6 +307,7 @@
       H().autoSelect(); H().renderBuilder(); H().renderDesign();
       H().persist(redo ? '로드맵 다시 만들기' : '로드맵 만들기', (H().S.program || H().S.major || {}).name || '');
       closeOnb(); H().go('home');
+      did('roadmap_complete', redo ? 'redo' : 'new');
       const bn = $('#banners'); $$('.banner:not(.err)', bn).forEach(n => n.remove());
       if (redo) H().banner('info', '로드맵을 다시 만들었습니다.', '이전 설계는 아래 [변경 이력]의 "다시 만들기 직전"에서 되돌릴 수 있습니다.');
     } catch (e) {
@@ -327,7 +332,7 @@
       const last = Store.lastUsed(), p = last && Store.get(last);
       if (chk.checked && p && p.schoolPath) await H().loadProfile(p, false);
       else if (!Store.list().length && flag.get('onb') !== 'done') openOnb();
-    } finally { document.body.classList.remove('booting'); }
+    } finally { document.body.classList.remove('booting'); seen(H().S.step); }
   }
 
   initMore();

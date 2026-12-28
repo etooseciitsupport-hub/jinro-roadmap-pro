@@ -1690,6 +1690,7 @@
     $$('#designTabs button').forEach(b => { const on = b.dataset.pane === pane; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     refreshSteps();
     window.scrollTo(0, 0);
+    if (S.step === 'design' && window.Track) window.Track.screen(pane === 'inq' ? 'inq' : 'design');
   }
   /* 이번에 골라야 하는 과목 수와 고른 수 */
   /* 고른 과목을 칸(학년·학기 묶음)에 하나씩 나눈다. 같은 과목이 2·3학년에 모두 열려 있어도
@@ -3091,7 +3092,7 @@
     };
     $('#resetBtn').onclick = () => { S.selected.clear(); S.topicIdx = {}; $('#designOut').innerHTML = ''; renderBuilder(); persist('선택 초기화'); };
     $('#toRecord').onclick = () => go('record');
-    $('#printBtn').onclick = () => window.print();
+    $('#printBtn').onclick = () => { if (window.Track) window.Track.event('report_print'); window.print(); };
     $('#saveBtn').onclick = () => { persist('저장', '수동 저장'); banner('info', '저장했습니다.', '이 브라우저에만 저장됩니다.'); };
     $('#exportBtn').onclick = exportJSON;
     $('#provBox').addEventListener('toggle', () => {
