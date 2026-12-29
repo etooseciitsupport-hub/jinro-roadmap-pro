@@ -169,13 +169,15 @@
       const mine = readAll();
       return Object.values(legacy).filter(p => p && p.studentKey && !mine[p.studentKey]);
     },
-    /* 복사만 한다 — 원래 키는 읽기만 하고 그대로 둔다 */
-    importLegacy() {
+    /* 복사만 한다 — 원래 키는 읽기만 하고 그대로 둔다
+       fixSchool(copy) 는 학교를 PRO의 학교 번호로 맞춘다 (import-jinro.js) */
+    importLegacy(fixSchool) {
       const list = Store.legacyPending();
       if (!list.length) return 0;
       const all = readAll();
       list.forEach(p => {
         const c = JSON.parse(JSON.stringify(p));
+        if (fixSchool) fixSchool(c);
         c.history = (c.history || []).concat([{ step: '가져오기', detail: '진로설계 보드에서 복사', at: Core.nowKST() }]);
         all[c.studentKey] = c;
       });
